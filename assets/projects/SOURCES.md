@@ -30,11 +30,15 @@ GitHub REST snapshot on 2026-11-10: astra UI 2,417 stars / 241 forks; Altium lib
 
 The Bilibili profile URL returned HTTP 412 to direct retrieval. Video pages and indexed public search results were available. Subscriber and play counts from search caches should not be treated as current.
 
-## Altium library hover preview
+## Altium library preview
 
 - `altium-library.jpg`: Original cover of the owner's Bilibili video [BV12N4y117hD](https://www.bilibili.com/video/BV12N4y117hD/), retrieved on 2026-11-10 via the public video metadata API.
 - Original image: https://i1.hdslb.com/bfs/archive/c784f7b93347ff76f3435cdc65c6976ddb7658a1.jpg
-- Used only as an on-demand project-title preview; the image is unchanged.
+- The project list uses a CSS crop. Opening the image shows the complete original cover.
+
+## AstraView
+
+- `aperture.svg` is an original decorative aperture illustration for the in-progress project. It does not document the physical camera or optical design.
 
 ## astra UI video frame
 

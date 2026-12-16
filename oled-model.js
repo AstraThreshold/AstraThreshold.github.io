@@ -353,23 +353,36 @@ function makePainter(gl, bytes, images, highResolution) {
   return { draw, setArtwork };
 }
 
-async function fetchMesh(path, compressed = false) {
-  const response = await fetch(new URL(path, import.meta.url));
-  if (!response.ok) throw new Error(`PCB mesh request returned ${response.status}`);
-  const body = compressed ? new Response(response.body.pipeThrough(new DecompressionStream('gzip'))) : response;
-  const bytes = await body.arrayBuffer();
+export async function decodePcbMesh({ encoding, data }) {
+  if (typeof data !== 'string' || !['gzip+base64', 'base64'].includes(encoding)) throw new Error('Invalid PCB payload');
+  let payload;
+  if (Uint8Array.fromBase64) payload = Uint8Array.fromBase64(data);
+  else {
+    const decoded = atob(data);
+    payload = new Uint8Array(decoded.length);
+    for (let i = 0; i < decoded.length; i++) payload[i] = decoded.charCodeAt(i);
+  }
+  const bytes = encoding === 'gzip+base64'
+    ? await new Response(new Blob([payload]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+    : payload.buffer;
   if (bytes.byteLength < 24 || new DataView(bytes).getUint32(0, true) !== 0x33424350) {
     throw new Error('Unrecognized PCB mesh');
   }
   return bytes;
 }
 
-async function downloadMesh({ mesh, meshGzip }) {
-  if (meshGzip && typeof DecompressionStream === 'function') {
-    try { return await fetchMesh(meshGzip, true); }
-    catch { /* The original binary can recover from a missing or invalid compressed response. */ }
+async function fetchMesh(path) {
+  const response = await fetch(new URL(path, import.meta.url));
+  if (!response.ok) throw new Error(`PCB mesh request returned ${response.status}`);
+  return decodePcbMesh(await response.json());
+}
+
+async function downloadMesh({ mesh, meshFallback }) {
+  if (typeof DecompressionStream === 'function') {
+    try { return await fetchMesh(mesh); }
+    catch { /* A missing or invalid compact payload can use the plain JSON instead. */ }
   }
-  return fetchMesh(mesh);
+  return fetchMesh(meshFallback);
 }
 
 export function mountPcbModel(scene, object, onStateChange) {

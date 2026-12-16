@@ -68,7 +68,11 @@ function fixture({ dialogSupported = true, reduce = false, hover = true } = {}) 
   wall.setAttribute('data-photo-wall', ''); wall.clientWidth = 260;
   const openButton = new Element('button');
   openButton.setAttribute('data-gallery-open', ''); openButton.hidden = true;
-  gallery.append(openButton, wall); body.append(gallery);
+  const pauseButton = new Element('button'), total = new Element('span');
+  pauseButton.setAttribute('data-gallery-pause', ''); pauseButton.hidden = true;
+  total.setAttribute('data-gallery-total', '');
+  openButton.append(total);
+  gallery.append(openButton, pauseButton, wall); body.append(gallery);
   const links = Array.from({ length: 7 }, (_, index) => {
     const link = new Element('a');
     link.className = 'photo-link'; link.href = `https://example.test/photo-${index}.webp`;
@@ -106,11 +110,12 @@ function fixture({ dialogSupported = true, reduce = false, hover = true } = {}) 
   globalThis.window = win; globalThis.document = doc;
   let language = 'zh';
   const controller = initGallery(() => language);
-  return { body, root, gallery, wall, links, viewer, get image() { return viewer.querySelector('img'); }, count, openButton, win, doc, reduced, animations, created,
+  return { body, root, gallery, wall, links, viewer, get image() { return viewer.querySelector('img'); }, count, openButton, pauseButton, total, controller, win, doc, reduced, animations, created,
     translate(value) { language = value; controller.updateLanguage(); },
+    flushFrames() { const pending = [...frames.values()]; frames.clear(); pending.forEach(callback => callback()); },
     flushTimers() { const pending = [...timers.values()]; timers.clear(); pending.forEach(timer => timer.callback()); },
     advanceTime(ms) { time += ms; for (const [id, timer] of [...timers]) if (timer.at <= time) { timers.delete(id); timer.callback(); } },
-    resize(width) { wall.clientWidth = width; win.dispatchEvent(new Event('resize')); const pending = [...frames.values()]; frames.clear(); pending.forEach(callback => callback()); },
+    resize(width) { wall.clientWidth = width; win.dispatchEvent(new Event('resize')); this.flushFrames(); },
     async finishAnimations() {
       for (let pass = 0; pass < 5; pass++) {
         animations.forEach(animation => animation.finish());
@@ -142,6 +147,72 @@ test('the original two columns survive resizing and repeated copies stay out of 
     assert.deepEqual(f.wall.querySelectorAll('.photo-column'), columns);
     f.wall.querySelectorAll('.photo-link').filter(link => !f.links.includes(link)).forEach(link => assert.equal(link.tabIndex, -1));
   }
+});
+
+test('manual pause persists across inactivity and language changes until the visitor resumes', () => {
+  const f = fixture();
+  f.translate('zh');
+  assert.equal(f.total.textContent, '7');
+  assert.equal(f.pauseButton.hidden, false);
+  assert.equal(f.pauseButton.attributes.get('aria-pressed'), 'false');
+  f.pauseButton.focusVisible = true;
+  fire(f.gallery, 'focusin', {}, f.pauseButton);
+  assert.equal(f.wall.classList.contains('is-paused'), false);
+  fire(f.pauseButton, 'click');
+  assert.equal(f.pauseButton.attributes.get('aria-pressed'), 'true');
+  assert.equal(f.pauseButton.title, '继续滚动照片');
+  f.advanceTime(31000);
+  f.doc.hidden = true; fire(f.doc, 'visibilitychange');
+  f.doc.hidden = false; fire(f.doc, 'visibilitychange');
+  fire(f.win, 'scroll');
+  f.translate('en');
+  assert.equal(f.pauseButton.attributes.get('aria-label'), 'Resume scrolling');
+  assert.equal(f.wall.classList.contains('is-paused'), true);
+  fire(f.pauseButton, 'click');
+  assert.equal(f.pauseButton.title, 'Pause scrolling');
+  assert.equal(f.wall.classList.contains('is-paused'), false);
+});
+
+test('touch swipes advance and wrap photos but ignore vertical, cancelled and multi-touch gestures', () => {
+  const f = fixture({ reduce: true, hover: false });
+  const pointer = { pointerType: 'touch', pointerId: 4, isPrimary: true, clientX: 180, clientY: 100 };
+  const start = () => fire(f.viewer, 'pointerdown', pointer, f.image);
+  const end = (clientX, clientY = 100) => {
+    fire(f.viewer, 'pointerup', { ...pointer, clientX, clientY }, f.image);
+    f.flushFrames();
+  };
+  fire(f.openButton, 'click');
+  start();
+  const touch = { clientX: 100, clientY: 101 };
+  assert.equal(fire(f.viewer, 'touchmove', { touches: [touch] }, f.image).defaultPrevented, true);
+  assert.equal(fire(f.viewer, 'touchmove', { touches: [pointer, touch] }, f.image).defaultPrevented, false);
+  assert.equal(fire(f.viewer, 'touchmove', { touches: [{ clientX: 170, clientY: 155 }] }, f.image).defaultPrevented, false);
+  end(100);
+  assert.equal(f.count.textContent, '2 / 7');
+  start(); end(255);
+  start(); end(255);
+  assert.equal(f.count.textContent, '7 / 7');
+  start(); end(170);
+  start(); end(110, 250);
+  start(); fire(f.viewer, 'pointercancel', pointer); end(70);
+  start(); fire(f.viewer, 'pointerdown', { ...pointer, pointerId: 5, isPrimary: false }, f.image); end(70);
+  assert.equal(f.count.textContent, '7 / 7');
+  assert.equal(f.viewer.open, true);
+  start();
+  fire(f.viewer, 'pointerup', { ...pointer, clientX: 80 }, f.image);
+  f.viewer.close();
+  f.flushFrames();
+  assert.equal(f.image.src, '');
+});
+
+test('the navigation shortcut returns focus to its trigger and degrades to an anchor without dialogs', () => {
+  const f = fixture({ reduce: true });
+  const trigger = f.doc.createElement('a');
+  f.body.append(trigger);
+  assert.equal(f.controller.open(trigger), true);
+  f.viewer.close();
+  assert.equal(f.doc.activeElement, trigger);
+  assert.equal(fixture({ dialogSupported: false }).controller.open(trigger), false);
 });
 
 test('hover pauses the wall, lifts outside its mask, then returns before resuming', async () => {

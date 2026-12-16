@@ -1,15 +1,15 @@
 {
   "username": "AstraThreshold",
-  "stars": 3951,
+  "stars": 3976,
   "repository_count": 21,
   "repositories": {
     "-Geeky-_STM32F103_DemoBoard": 2,
-    "AltiumDesignerLibPkg-dream": 1125,
+    "AltiumDesignerLibPkg-dream": 1141,
     "aseprite-builder": 1,
-    "astra-launcher": 234,
+    "astra-launcher": 236,
     "astraRecorder": 1,
     "AstraThreshold.github.io": 0,
-    "BluePill--STLinkV2": 5,
+    "BluePill--STLinkV2": 6,
     "cascadia-code-with-cursive-italic": 1,
     "cpp-based-stm32-u8g2-hw-spi-environment": 1,
     "dcfsswindy": 3,
@@ -20,11 +20,11 @@
     "key-scanner-v2": 0,
     "linux": 1,
     "memory-pool-for-MCU": 1,
-    "oled-ui-astra": 2417,
-    "oled-ui-astra-lite": 139,
+    "oled-ui-astra": 2421,
+    "oled-ui-astra-lite": 141,
     "the-15th-blue-bridge-cup": 3,
     "_old_Fir-Geek.github.io": 1
   },
-  "updated_at": "2026-11-10T14:53:22.059Z",
+  "updated_at": "2026-12-14T02:07:47.165Z",
   "source": "https://api.github.com/users/AstraThreshold/repos?type=owner&per_page=100&sort=full_name&direction=asc"
 }

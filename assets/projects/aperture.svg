@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" fill="none">
+  <!-- A stylized aperture for the in-progress imaging project. -->
+  <defs>
+    <linearGradient id="metal" x2=".72" y2="1">
+      <stop stop-color="#6f7477"/>
+      <stop offset=".24" stop-color="#25272a"/>
+      <stop offset=".68" stop-color="#111215"/>
+      <stop offset="1" stop-color="#424247"/>
+    </linearGradient>
+    <linearGradient id="blade" x2=".1" y2="1">
+      <stop stop-color="#151617"/>
+      <stop offset=".84" stop-color="#45474a"/>
+      <stop offset="1" stop-color="#2f3135"/>
+    </linearGradient>
+    <radialGradient id="glass" cx=".32" cy=".2" r=".85">
+      <stop stop-color="#607d88"/>
+      <stop offset=".42" stop-color="#1d2b37"/>
+      <stop offset=".7" stop-color="#0b1013"/>
+      <stop offset="1" stop-color="#49322c"/>
+    </radialGradient>
+    <radialGradient id="shade">
+      <stop offset=".2" stop-color="#000" stop-opacity="0"/>
+      <stop offset=".7" stop-color="#000" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".72"/>
+    </radialGradient>
+    <clipPath id="iris"><circle r="99"/></clipPath>
+    <path id="leaf" d="M-15-36H15Q74-34 107-5L116-86 72-79Q28-76-15-36Z"
+          fill="url(#blade)" stroke="#101113" stroke-width="1.5"/>
+    <path id="mark" d="M0-129v8m-11.3-7.5.6 5m-11.7-3.6.9 4.9m-11.9-2.4 1.3 4.8m-12-1.4 1.7 4.7m-12-.5 2.1 4.5" stroke="#eee7db" stroke-width="1.6"/>
+    <g id="arc">
+      <use href="#mark"/>
+      <use href="#mark" transform="rotate(30)"/>
+      <use href="#mark" transform="rotate(60)"/>
+    </g>
+  </defs>
+  <rect width="480" height="320" fill="#19191b"/>
+  <g transform="translate(240 160)">
+    <circle r="194" fill="url(#metal)" stroke="#09090a" stroke-width="5"/>
+    <circle r="182" stroke="#0c0d10" stroke-width="18" stroke-dasharray="2 3"/>
+    <circle r="170" fill="#1b1b1c" stroke="#08090b" stroke-width="6"/>
+    <circle r="162" stroke="#eb6b2d" stroke-width="4"/>
+    <circle r="152" fill="url(#metal)" stroke="#08090b" stroke-width="8"/>
+    <circle r="142" fill="#191a1c" stroke="#090a0b" stroke-width="7"/>
+    <circle r="135" stroke="#6f6f70"/>
+    <use href="#arc"/>
+    <use href="#arc" transform="rotate(90)"/>
+    <use href="#arc" transform="rotate(180)"/>
+    <use href="#arc" transform="rotate(270)"/>
+    <path d="m0-113-5-8H5Z" fill="#ff7831"/>
+    <circle r="109" fill="url(#metal)" stroke="#070709" stroke-width="5"/>
+    <circle r="101" fill="#25262a" stroke="#0a0a0a" stroke-width="5"/>
+    <g clip-path="url(#iris)">
+      <use href="#leaf"/>
+      <use href="#leaf" transform="rotate(45)"/>
+      <use href="#leaf" transform="rotate(90)"/>
+      <use href="#leaf" transform="rotate(135)"/>
+      <use href="#leaf" transform="rotate(180)"/>
+      <use href="#leaf" transform="rotate(225)"/>
+      <use href="#leaf" transform="rotate(270)"/>
+      <use href="#leaf" transform="rotate(315)"/>
+      <circle r="99" fill="url(#shade)"/>
+    </g>
+    <path d="M-15-36H15L36-15V15L15 36H-15L-36 15V-15Z" fill="url(#glass)" stroke="#080b0d" stroke-width="3"/>
+    <circle cx="-13" cy="-19" r="6.5" fill="#c7ebf4" opacity=".55"/>
+    <circle cx="-4" cy="-11" r="2.5" fill="white"/>
+  </g>
+</svg>

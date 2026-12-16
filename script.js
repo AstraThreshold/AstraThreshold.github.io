@@ -2,6 +2,7 @@ import { fetchGithubSnapshot, validGithubSnapshot, githubUsername } from './gith
 import { RollingCounter } from './rolling-counter.js';
 import { initGallery } from './gallery.js';
 import { initLogoGlow } from './logo-glow.js';
+import { initPixelMotion } from './pixel-motion.js';
 import { initAdaptiveCursor } from './adaptive-cursor.js';
 import { initTheme } from './theme.js';
 import { initOledPlayground } from './oled-playground.js';
@@ -24,7 +25,35 @@ const banner = document.querySelector('.site-banner');
 const bannerBrand = banner.querySelector('.brand');
 const bannerLogo = bannerBrand.querySelector('img');
 const backToTop = document.querySelector('.back-to-top');
-let bannerHeight;
+const nav = banner.querySelector('nav');
+const galleryNav = nav.querySelector('a[href="#gallery"]');
+const gallerySection = document.getElementById('gallery');
+const sectionLinks = [...nav.querySelectorAll('a')].map(link => ({
+  link, section: document.getElementById(link.hash.slice(1))
+}));
+let bannerHeight, currentLink, scrollFrame = 0;
+function markSection() {
+  scrollFrame = 0;
+  // The gallery is a persistent sidebar on wide screens and an in-flow section on phones.
+  const pinnedPhotos = getComputedStyle(gallerySection).position === 'sticky';
+  const nearBottom = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+  let next = null, nearest = -Infinity;
+  const limit = bannerHeight + Math.min(120, (innerHeight - bannerHeight) * .2);
+  for (const { link, section } of sectionLinks) {
+    if (link === galleryNav && pinnedPhotos) continue;
+    const top = section.getBoundingClientRect().top;
+    if ((top <= limit && top > nearest) || (nearBottom && section.id === 'contact')) {
+      next = link;
+      nearest = top;
+    }
+  }
+  if (currentLink !== next) {
+    currentLink?.removeAttribute('aria-current');
+    currentLink = next;
+    currentLink?.setAttribute('aria-current', 'location');
+  }
+  backToTop.toggleAttribute('inert', window.scrollY <= bannerHeight);
+}
 function measureBanner() {
   bannerHeight = banner.offsetHeight;
   inputRoot.style.setProperty('--banner-height', `${bannerHeight}px`);
@@ -32,7 +61,7 @@ function measureBanner() {
 }
 function syncBanner() {
   const top = window.scrollY;
-  backToTop.toggleAttribute('inert', top <= bannerHeight);
+  if (!scrollFrame) scrollFrame = requestAnimationFrame(markSection);
   const pinned = top > 0;
   if (banner.hasAttribute('data-pinned') === pinned) return;
   if (pinned) {
@@ -48,6 +77,8 @@ function syncBanner() {
 }
 measureBanner();
 new ResizeObserver(measureBanner).observe(banner);
+new ResizeObserver(syncBanner).observe(document.querySelector('#main'));
+window.addEventListener('resize', syncBanner, { passive: true });
 window.addEventListener('scroll', syncBanner, { passive: true });
 window.addEventListener('pageshow', syncBanner);
 
@@ -65,7 +96,7 @@ initAdaptiveCursor();
 
 /* Both languages remain in the HTML, including the no-JavaScript default. */
 const translations = [...document.querySelectorAll('[data-en]')].map(element => ({
-  element, zh: element.innerHTML, en: element.dataset.en
+  element, zh: element.dataset.zh ?? element.innerHTML, en: element.dataset.en
 }));
 const countElement = document.getElementById('follower-count');
 const statusElement = document.getElementById('follower-status');
@@ -80,7 +111,7 @@ let githubFailed = false;
 let githubMode = 'snapshot';
 let nextGithubLiveRead = 0;
 let manualRefreshing = false;
-let language = 'zh';
+let language = inputRoot.lang === 'en' ? 'en' : 'zh';
 const theme = initTheme(() => language);
 const gallery = initGallery(() => language);
 const oledPlayground = initOledPlayground(() => language);
@@ -112,6 +143,15 @@ function renderCount(animate) {
   followerReels.render(target, { animate });
 }
 
+function displayTimestamp(element, label, time) {
+  const text = `${label} ${time}`;
+  if (element.firstChild?.nodeValue === text) return;
+  const zone = document.createElement('span');
+  zone.className = 'stats-zone';
+  zone.textContent = ' (UTC+8)';
+  element.replaceChildren(text, zone);
+}
+
 function renderFollowers({ animate = false } = {}) {
   if (!snapshot || !countElement || !statusElement) return;
   const locale = language === 'en' ? 'en-GB' : 'zh-CN';
@@ -122,7 +162,7 @@ function renderFollowers({ animate = false } = {}) {
   const time = new Intl.DateTimeFormat(locale, {
     timeZone: 'Asia/Shanghai', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
   }).format(updated);
-  statusElement.textContent = `${label} ${time} (UTC+8)`;
+  displayTimestamp(statusElement, label, time);
   statusElement.title = language === 'en'
     ? `Read at ${updated.toISOString()}. Collected about every 15 minutes; this page checks every minute. Scheduling and caching may delay updates.`
     : `实际读取时间：${updated.toISOString()}。约每 15 分钟采集一次，页面每分钟检查更新；任务调度与缓存可能造成延迟。`;
@@ -139,7 +179,7 @@ function renderGithub({ animate = false } = {}) {
   const time = new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'zh-CN', {
     timeZone: 'Asia/Shanghai', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
   }).format(updated);
-  githubStatus.textContent = `${label} ${time} (UTC+8)`;
+  displayTimestamp(githubStatus, label, time);
   githubStatus.dataset.mode = githubMode;
   githubStatus.title = language === 'en'
     ? `Stars received by ${githubSnapshot.repository_count} public repositories owned by ${githubUsername}. Read at ${updated.toISOString()}.`
@@ -211,10 +251,21 @@ async function refreshStatistics({ animate = false, forceLive = false } = {}) {
 }
 
 function setLanguage(value) {
-  language = value === 'en' ? 'en' : 'zh';
-  document.documentElement.lang = language === 'en' ? 'en' : 'zh-CN';
-  // These fragments are trusted, repository-owned translations, never remote data.
-  translations.forEach(item => { item.element.innerHTML = item[language]; });
+  if (language !== value) {
+    language = value === 'en' ? 'en' : 'zh';
+    document.documentElement.lang = language === 'en' ? 'en' : 'zh-CN';
+    // These fragments are trusted, repository-owned translations, never remote data.
+    translations.forEach(item => { item.element.innerHTML = item[language]; });
+  }
+  nav.setAttribute('aria-label', language === 'en' ? 'Navigation' : '导航');
+  banner.querySelector('.language-switch').setAttribute('aria-label', language === 'en' ? 'Language' : '语言');
+  document.querySelectorAll('.project-preview').forEach(link => {
+    const title = link.closest('article').querySelector('h3').textContent;
+    const thumbnail = link.querySelector('img');
+    thumbnail.dataset.altZh ??= thumbnail.alt;
+    thumbnail.alt = language === 'en' ? thumbnail.dataset.altEn : thumbnail.dataset.altZh;
+    link.setAttribute('aria-label', language === 'en' ? `Enlarge ${title} image` : `查看 ${title} 大图`);
+  });
   gallery.updateLanguage();
   oledPlayground.updateLanguage();
   theme.updateLabel();
@@ -228,7 +279,11 @@ function setLanguage(value) {
   try { localStorage.setItem('wooolab-language', language); } catch { /* Storage is optional. */ }
   renderFollowers();
   renderGithub();
-  if (refreshButton) refreshButton.title = language === 'en' ? 'Refresh public statistics' : '刷新公开统计';
+  if (refreshButton) {
+    refreshButton.title = language === 'en' ? 'Refresh public statistics' : '刷新公开统计';
+    refreshButton.setAttribute('aria-label', refreshButton.title);
+  }
+  syncBanner();
 }
 
 async function refreshFollowers() {
@@ -254,16 +309,13 @@ async function refreshFollowers() {
 }
 
 document.querySelectorAll('[data-language]').forEach(button => button.addEventListener('click', () => setLanguage(button.dataset.language)));
-let preferredLanguage;
 try {
-  preferredLanguage = localStorage.getItem('wooolab-language');
   const cached = JSON.parse(localStorage.getItem(cacheKey));
   if (validSnapshot(cached) && (!snapshot || Date.parse(cached.updated_at) > Date.parse(snapshot.updated_at))) snapshot = cached;
   const githubCached = JSON.parse(localStorage.getItem(githubCacheKey));
   if (validGithubSnapshot(githubCached)) acceptGithub(githubCached, 'cached');
 } catch { /* Use the static content and browser locale. */ }
-if (!['zh', 'en'].includes(preferredLanguage)) preferredLanguage = navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en';
-setLanguage(preferredLanguage);
+setLanguage(language);
 renderFollowers({ animate: true });
 renderGithub({ animate: true });
 refreshButton?.addEventListener('click', () => refreshStatistics({ animate: true, forceLive: true }));
@@ -291,11 +343,85 @@ reducedMotion.addEventListener('change', () => {
   }
 });
 
-// Image previews remain keyboard accessible and can be dismissed with Escape.
-document.querySelectorAll('.project-title').forEach(title => {
-  title.addEventListener('mouseleave', () => title.classList.remove('preview-dismissed'));
-  title.addEventListener('focusout', () => title.classList.remove('preview-dismissed'));
+galleryNav.addEventListener('click', event => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+  if (getComputedStyle(gallerySection).position === 'sticky' && gallery.open(galleryNav)) event.preventDefault();
 });
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') document.querySelectorAll('.project-title').forEach(title => title.classList.add('preview-dismissed'));
-});
+
+// Both project links use the same radio controls as the hardware demo.
+const playground = document.getElementById('playground');
+const board = playground.querySelector('.pcb-board');
+for (const button of document.querySelectorAll('[data-try-engine]')) {
+  const radio = playground.querySelector(`input[value="${button.dataset.tryEngine}"]`);
+  button.hidden = false;
+  button.addEventListener('click', () => {
+    const { top, bottom } = playground.getBoundingClientRect();
+    if (top < bannerHeight || bottom > innerHeight) {
+      playground.scrollIntoView({ block: 'center' });
+    }
+    radio.checked = true;
+    radio.dispatchEvent(new Event('change', { bubbles: true }));
+    const focusTarget = board.closest('[inert]') ? radio : board;
+    focusTarget.focus({ preventScroll: true });
+  });
+}
+
+if ('IntersectionObserver' in window) {
+  const projects = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.remove('defer-preview');
+      projects.unobserve(entry.target);
+    }
+  }, { rootMargin: '320px 0px' });
+  for (const link of document.querySelectorAll('.project-preview')) {
+    link.classList.add('defer-preview');
+    projects.observe(link);
+  }
+}
+const projectViewer = document.querySelector('.project-viewer');
+if (typeof projectViewer.showModal === 'function') {
+  const photo = projectViewer.querySelector('img');
+  for (const link of document.querySelectorAll('.project-preview')) {
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+      projectViewer.querySelector('h2').textContent = link.closest('article').querySelector('h3').textContent;
+      photo.alt = link.querySelector('img').alt;
+      photo.src = link.href;
+      projectViewer.showModal();
+    });
+  }
+  projectViewer.querySelector('button').addEventListener('click', () => projectViewer.close());
+  projectViewer.addEventListener('click', event => {
+    if (event.target === projectViewer) projectViewer.close();
+  });
+  projectViewer.addEventListener('close', () => {
+    if (!projectViewer.open) photo.removeAttribute('src');
+  });
+}
+
+const address = document.querySelector('.contact-address');
+initPixelMotion(document.getElementById('profile-name'), address);
+const copyEmail = document.querySelector('[data-copy-email]');
+if (navigator.clipboard?.writeText) {
+  const status = document.querySelector('.copy-status');
+  let clearStatus;
+  copyEmail.hidden = false;
+  copyEmail.addEventListener('click', async () => {
+    clearTimeout(clearStatus);
+    try {
+      await navigator.clipboard.writeText(address.textContent.trim());
+      status.textContent = language === 'en' ? 'Copied' : '已复制';
+      address.dispatchEvent(new Event('email-copied'));
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(address);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      status.textContent = language === 'en' ? 'Select Copy to finish' : '请手动复制';
+    }
+    clearStatus = setTimeout(() => { status.textContent = ''; }, 2400);
+  });
+}

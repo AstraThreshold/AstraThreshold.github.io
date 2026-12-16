@@ -55,6 +55,8 @@ export function initGallery(getLanguage) {
   const links = [...(wall?.querySelectorAll('.photo-link') || [])]
     .sort((a, b) => Number(a.dataset.photoIndex) - Number(b.dataset.photoIndex));
   const openButton = gallery?.querySelector('[data-gallery-open]');
+  const pauseButton = gallery?.querySelector('[data-gallery-pause]');
+  const total = gallery?.querySelector('[data-gallery-total]');
   const viewer = document.getElementById('photo-viewer');
   let image = document.getElementById('photo-viewer-image');
   const position = document.getElementById('photo-viewer-count');
@@ -66,9 +68,10 @@ export function initGallery(getLanguage) {
   let fullImageLoad = null;
   let motionVersion = 0, viewerMotions = [], closing = false, viewerHandoff = false;
   let origin = null;
-  let pointerInside = false;
+  let pointerInside = false, paused = false;
   let keyboardInside = false;
   let resizeFrame = null;
+  let thumbnails;
   let active = null;
   let pointer = null;
   let touchActive = false;
@@ -82,7 +85,22 @@ export function initGallery(getLanguage) {
   const label = index => getLanguage() === 'en'
     ? `View photo ${index + 1} of ${links.length}` : `查看照片 ${index + 1} / ${links.length}`;
 
+  function updatePlayback() {
+    if (!pauseButton) return;
+    const text = getLanguage() === 'en'
+      ? (paused ? 'Resume scrolling' : 'Pause scrolling')
+      : (paused ? '继续滚动照片' : '暂停滚动照片');
+    pauseButton.setAttribute('aria-pressed', String(paused));
+    pauseButton.setAttribute('aria-label', text);
+    pauseButton.title = text;
+  }
+
   function updateLanguage() {
+    updatePlayback();
+    if (openButton) {
+      openButton.title = getLanguage() === 'en' ? 'View all photos' : '查看全部照片';
+      openButton.setAttribute('aria-label', openButton.title);
+    }
     gallery?.setAttribute('aria-label', getLanguage() === 'en' ? 'Photos' : '照片墙');
     viewer?.setAttribute('aria-label', getLanguage() === 'en' ? 'Photo viewer' : '照片');
     wall?.querySelectorAll('.photo-link').forEach(link => {
@@ -92,7 +110,7 @@ export function initGallery(getLanguage) {
   }
 
   function syncMotion() {
-    wall?.classList.toggle('is-paused', pointerInside || keyboardInside || Boolean(magneticPhoto()) || returning.size > 0 || Boolean(viewer?.open) || viewerHandoff || document.hidden || !wallVisible || !windowFocused || resting);
+    wall?.classList.toggle('is-paused', paused || pointerInside || keyboardInside || Boolean(magneticPhoto()) || returning.size > 0 || Boolean(viewer?.open) || viewerHandoff || document.hidden || !wallVisible || !windowFocused || resting);
   }
 
   function checkIdle() {
@@ -182,7 +200,7 @@ export function initGallery(getLanguage) {
       left: `${bounds.left}px`, top: `${bounds.top}px`, width: `${bounds.width}px`, height: `${bounds.height}px`
     });
     const preview = document.createElement('img');
-    Object.assign(preview, { className: 'photo-float-image', src: source.currentSrc || source.src, alt: '' });
+    Object.assign(preview, { className: 'photo-float-image', src: source.currentSrc || source.dataset.thumbnail || source.src, alt: '' });
     preview.style.objectPosition = link.style.getPropertyValue('--photo-focus') || 'center';
     const scale = Math.min(2.1, (window.innerWidth - 32) / bounds.width, (window.innerHeight - 40) / bounds.height);
     const shadow = photoShadow(bounds.width, bounds.height, scale);
@@ -242,7 +260,7 @@ export function initGallery(getLanguage) {
     });
     preview.style.width = `${preview.width}px`;
     preview.style.aspectRatio = `${preview.width} / ${preview.height}`;
-    preview.src = thumbnail?.currentSrc || thumbnail?.src || link.href;
+    preview.src = thumbnail?.currentSrc || thumbnail?.dataset.thumbnail || thumbnail?.src || link.href;
     image.replaceWith(preview);
     image = preview;
     position.textContent = `${current + 1} / ${links.length}`;
@@ -399,6 +417,7 @@ export function initGallery(getLanguage) {
   }
 
   function startTracks() {
+    thumbnails?.disconnect();
     tracks = wall.querySelectorAll('.photo-track');
     tracks.forEach((track, index) => {
       const repeat = track.querySelector('.photo-group').cloneNode(true);
@@ -412,10 +431,42 @@ export function initGallery(getLanguage) {
     });
     setDurations();
     wall.classList.add('is-ready');
+    if (thumbnails) {
+      for (const image of wall.querySelectorAll('img[data-thumbnail]')) thumbnails.observe(image);
+    }
     syncMotion();
   }
 
   if (wall && links.length) {
+    if (typeof IntersectionObserver === 'function') {
+      // Cloning a lazy image with a URL can start its request immediately.
+      // Keep loaded images and the no-script markup intact.
+      for (const image of wall.querySelectorAll('img[loading="lazy"][src]')) {
+        if (image.complete || image.currentSrc) continue;
+        image.dataset.thumbnail = image.getAttribute('src');
+        image.removeAttribute('src');
+      }
+      // Watch the clipped wall, including one row ahead in each direction.
+      thumbnails = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const image = entry.target;
+          thumbnails.unobserve(image);
+          if (!image.dataset.thumbnail) continue;
+          image.src = image.dataset.thumbnail;
+          delete image.dataset.thumbnail;
+        }
+      }, { root: wall, rootMargin: '120px 0px' });
+    }
+    if (total) total.textContent = String(links.length);
+    if (pauseButton) {
+      pauseButton.hidden = false;
+      pauseButton.addEventListener('click', () => {
+        paused = !paused;
+        updatePlayback();
+        syncMotion();
+      });
+    }
     if (dialogReady && openButton) {
       openButton.hidden = false;
       links.forEach(link => { link.tabIndex = -1; });
@@ -488,12 +539,12 @@ export function initGallery(getLanguage) {
     });
     document.addEventListener('site-input-mode-change', () => {
       const focused = document.activeElement;
-      keyboardInside = document.documentElement.dataset.inputMode !== 'pointer'
+      keyboardInside = focused !== pauseButton && document.documentElement.dataset.inputMode !== 'pointer'
         && gallery.contains(focused) && focused.matches(':focus-visible');
       syncMotion();
     });
     gallery.addEventListener('focusin', event => {
-      keyboardInside = document.documentElement.dataset.inputMode !== 'pointer' && event.target.matches(':focus-visible');
+      keyboardInside = event.target !== pauseButton && document.documentElement.dataset.inputMode !== 'pointer' && event.target.matches(':focus-visible');
       syncMotion();
     });
     gallery.addEventListener('focusout', event => {
@@ -531,6 +582,30 @@ export function initGallery(getLanguage) {
   }
 
   if (dialogReady) {
+    // Keep pinch zoom and vertical gestures native. Only page on a horizontal swipe.
+    let swipe = null;
+    viewer.addEventListener('pointerdown', event => {
+      swipe = event.isPrimary && event.pointerType === 'touch' && event.target === image
+        ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
+    }, { passive: true });
+    // Otherwise a fast horizontal flick can consume the next tap as a scroll stop.
+    viewer.addEventListener('touchmove', event => {
+      if (!swipe || !event.cancelable || event.touches.length !== 1) return;
+      const { clientX, clientY } = event.touches[0];
+      if (Math.abs(clientX - swipe.x) > Math.abs(clientY - swipe.y) * 1.5) event.preventDefault();
+    }, { passive: false });
+    viewer.addEventListener('pointercancel', () => { swipe = null; });
+    viewer.addEventListener('pointerup', event => {
+      if (!swipe || swipe.id !== event.pointerId) return;
+      const dx = event.clientX - swipe.x, dy = event.clientY - swipe.y;
+      swipe = null;
+      if (closing || Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      // Leave the touch target in place until the browser has delivered touchend.
+      const request = imageRequest;
+      window.requestAnimationFrame(() => {
+        if (viewer.open && !closing && request === imageRequest) show(current + (dx < 0 ? 1 : -1));
+      });
+    }, { passive: true });
     viewer.querySelector('[data-photo-close]').addEventListener('click', closePhoto);
     viewer.querySelector('[data-photo-previous]').addEventListener('click', () => { if (!closing) show(current - 1); });
     viewer.querySelector('[data-photo-next]').addEventListener('click', () => { if (!closing) show(current + 1); });
@@ -572,5 +647,5 @@ export function initGallery(getLanguage) {
       }));
     });
   }
-  return { updateLanguage };
+  return { updateLanguage, open: trigger => openPhoto(current, trigger) };
 }

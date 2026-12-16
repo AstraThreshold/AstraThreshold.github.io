@@ -10,9 +10,18 @@ not stored in this repository or the public build. `coverage.json` records
 source hashes and the embedded characters; the build checks for missing glyphs.
 
 The stylesheet limits this family to CJK Unicode ranges. Latin text uses
-the bundled Times/Consolas/Arial subsets described below. The 600 face also serves the
+the self-hosted font subsets described below. The 600 face also serves the
 site's heavier headings without synthesizing an extra bold font. The light face
 is bundled but only downloaded if a light weight is used.
+
+The profile heading and contact address use WoooLAB Pixel Bold. The original
+16-row drawings for the letters and punctuation in `Heng Zhang.` and
+`fir@live.it` live in [prepare-identity.py](../../scripts/prepare-identity.py).
+The script traces the outer and inner edges of the filled cells into TrueType
+outlines and packages them in one WOFF2 file. It requires Python 3.10+ and
+`fonttools[woff]`. After changing the grids, run `python scripts/prepare-identity.py`
+and update the hashed font URL in `styles.css` and its preload in `index.html`.
+Other characters fall back to the site's regular font stack.
 
 Project titles use the owner's local `CascadiaCodeItalic.ttf` from their
 `cascadia-code-with-cursive-italic-main` font folder (source SHA256:

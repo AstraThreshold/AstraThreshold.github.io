@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex">
   <meta name="color-scheme" content="light dark">
-  <title>大雅之堂。</title>
+  <title>404 · 页面不存在 — WoooLAB</title>
   <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
   <!-- font-preloads -->
   <style>
@@ -22,9 +22,14 @@
       root.style.backgroundColor = root.dataset.theme === 'dark' ? '#292522' : '#f8f5f1';
       if (!document.fonts) return;
       root.dataset.fontsLoading = '';
+      const reveal = () => {
+        delete root.dataset.fontsLoading;
+        root.style.removeProperty('background-color');
+        root.style.removeProperty('color-scheme');
+      };
+      const deadline = setTimeout(reveal, 2200);
       addEventListener('DOMContentLoaded', () => {
-        const reveal = () => { delete root.dataset.fontsLoading; root.style.removeProperty('background-color'); root.style.removeProperty('color-scheme'); };
-        document.fonts.ready.then(reveal, reveal);
+        document.fonts.ready.then(reveal, reveal).finally(() => clearTimeout(deadline));
       }, { once: true });
     })();
   </script>
@@ -35,9 +40,9 @@
 <body>
   <main class="error-page">
     <a class="brand" href="/"><img src="/assets/brand/wooolab-dark.svg" alt="WoooLAB" width="130" height="16"></a>
-    <h1>Page not found.</h1>
-    <p>页面不存在，或已移动。<br>This page does not exist or has moved.</p>
-    <a href="/">返回主页 / Back home ↗</a>
+    <h1>404<span aria-hidden="true">.</span></h1>
+    <p>页面不存在，或已移动。<br><span lang="en">This page does not exist or has moved.</span></p>
+    <a href="/">返回主页 / <span lang="en">Back home</span> ↗</a>
   </main>
 </body>
 </html>

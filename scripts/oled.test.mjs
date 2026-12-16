@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { createOledEngine, liteRefreshRate } from '../oled-playground.js';
+import { decodePcbMesh } from '../oled-model.js';
 import { OledFrameClock } from '../oled-clock.js';
 import { fitCoreWidth, boardWidthMm, boardHeightMm, oledAreaMm } from '../oled-grid.js';
 import { OledKeyGesture } from '../oled-keys.js';
@@ -200,6 +202,19 @@ test('the 128 by 64 screen area remains within the measured assembly', () => {
   assert.equal(width,height*2);
   assert.ok(left > 0 && left + width < boardWidthMm);
   assert.ok(top > 0 && top + height < boardHeightMm);
+});
+
+test('both JSON transports restore the exact PCB without requesting downloadable archives', async () => {
+  const mesh = await readFile(new URL('assets/simulator/astra-core-mesh.bin', root));
+  for (const [encoding, bytes] of [['gzip+base64', gzipSync(mesh)], ['base64', mesh]]) {
+    const decoded = await decodePcbMesh({ encoding, data: bytes.toString('base64') });
+    assert.deepEqual(Buffer.from(decoded), mesh);
+  }
+  await assert.rejects(decodePcbMesh({ encoding: 'base64', data: 'AAAA' }), /Unrecognized PCB/);
+  await assert.rejects(decodePcbMesh({ encoding: 'unknown', data: '' }), /Invalid PCB/);
+  const html = await readFile(new URL('index.html', root), 'utf8');
+  assert.match(html, /data-mesh="assets\/simulator\/astra-core-mesh\.json"/);
+  assert.doesNotMatch(html, /\b(?:src|data-mesh[^= ]*)="[^"]*\.(?:bin|gz|zip)\b/i);
 });
 
 test('the embedded gray PCB keeps the full mesh envelope and 1.6 mm substrate', async () => {
