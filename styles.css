@@ -376,12 +376,12 @@ html[lang=en] .profile-description { font: 19px/1.55 var(--serif); text-wrap: pr
 }
 .beijing-scene {
   position: relative; display: flex; justify-content: flex-end;
-  flex: 1 0 120px; min-width: 0;
+  flex: 1 0 154px; min-width: 0;
   margin-left: auto; margin-top: -16px;
   pointer-events: none; user-select: none;
 }
 .beijing {
-  width: 100%; max-width: 224px; aspect-ratio: 4; height: auto;
+  width: 100%; max-width: 308px; aspect-ratio: 11 / 2; height: auto;
   overflow: visible; clip-path: inset(-10% 0 0);
 }
 .cycle-lane {
@@ -699,7 +699,7 @@ html:has(.project-viewer[open]) { overflow: hidden; }
     .profile-description { margin-block: 14px 18px; }
     .profile-affiliations { gap: 10px; }
     .profile-honors { margin-bottom: 18px; }
-    .beijing { max-width: 192px; }
+    .beijing { max-width: 264px; }
     .profile-stats { padding-block: 15px; }
     .portfolio-sections > #work { margin-top: 32px; }
     .identity-column > .oled-playground { margin-top: 6px; }
@@ -877,7 +877,7 @@ html:has(.project-viewer[open]) { overflow: hidden; }
   .back-to-top { left: calc((100% - var(--shell)) / 2 + 105px); }
 }
 @container (max-width: 528px) {
-  .beijing { max-width: 144px; }
+  .beijing { max-width: 198px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

@@ -170,10 +170,12 @@ function animate(element, { glyphs, at }, copied, finish) {
   return () => { cancelAnimationFrame(frame); canvas.remove(); };
 }
 
-// In the 112 x 28 landscape, foreground layers follow the pointer. The sky counters them.
+// Foreground layers follow the pointer. The sky counters them.
 const travel = {
   sky: [-2.5, -1], clouds: [-.5, -.5], swifts: [-1.5, -1],
-  jingshan: [1.5, .5], trees: [3, 1], palace: [4.5, 1], hutong: [7, 1.5]
+  jingshan: [1.5, .5], trees: [3, 1], palace: [4.5, 1], hutong: [7, 1.5],
+  // Keep the bridge piers, boat and willow on the waterline.
+  bridge: [3.5, 0], willow: [4, 0], boat: [5, 0]
 };
 
 function initLandscape(scene, quiet) {
