@@ -20,12 +20,24 @@
       .cyclist .far-leg .pedal { animation-delay: calc(var(--cadence) / -2); }
       .cyclist .spokes { animation: bj-roll var(--roll) steps(12) infinite; }
       .cyclist .reflector { animation: bj-reflector 1.6s steps(1) infinite; }
+      /* A wheel turn advances 47 pixels. Step each axis separately to keep
+         the slower vertical fall on the same grid as the passing bicycle. */
+      .cyclist .beam-snow {
+        --pass: var(--roll);
+        animation: bj-pass-snow var(--pass) steps(47) infinite,
+                   bj-beam-fall var(--pass) steps(var(--fall)) infinite;
+      }
+      .cyclist .beam-snow.distant { --pass: calc(var(--roll) * 1.09); }
     }
     @keyframes bj-pedal { from { transform: translateX(0); } to { transform: translateX(-144px); } }
     @keyframes bj-roll { to { transform: rotate(360deg); } }
     @keyframes bj-reflector { 0%, 24% { opacity: 1; } 12%, 36%, 100% { opacity: .38; } }
+    @keyframes bj-pass-snow { from { transform: translateX(0); } to { transform: translateX(-47px); } }
+    @keyframes bj-beam-fall { from { translate: 0 0; } to { translate: 0 calc(var(--fall) * 1px); } }
   </style>
   <defs>
+    <path id="bj-beam" d="M33 11L73 30V32H48L33 13Z"/>
+    <clipPath id="bj-beam-clip"><use href="#bj-beam"/></clipPath>
     <linearGradient id="bj-headlight" gradientUnits="userSpaceOnUse" x1="34" y1="12" x2="65" y2="31">
       <stop stop-color="#fffbd8" stop-opacity=".9"/>
       <stop offset=".3" stop-color="#ffe9a6" stop-opacity=".43"/>
@@ -109,8 +121,25 @@
   <g class="bike-lights">
     <path class="reflector" fill="#ff4c37" d="M8 12h3v2H8z"/>
     <!-- The beam spills past the 37-column bicycle and ends on the baseline. -->
-    <path fill="url(#bj-headlight)" d="M33 11L73 30V32H48L33 13Z"/>
+    <use href="#bj-beam" fill="url(#bj-headlight)"/>
     <path fill="url(#bj-headlight)" d="M33 12L64 31H55L33 13Z"/>
+    <!-- The next strip starts one fall above the first so the loop is seamless. -->
+    <g clip-path="url(#bj-beam-clip)">
+      <g class="beam-snow distant" style="--fall:7" fill="#ffefc0" opacity=".65">
+        <path id="bj-far-specks" d="M34 11h1v1h-1zM36 20h1v1h-1zM39 17h1v1h-1zM42 27h1v1h-1zM45 12h1v1h-1z
+            M47 14h1v1h-1zM50 25h1v1h-1zM51 19h1v1h-1zM54 10h1v1h-1zM55 29h1v1h-1z
+            M60 16h1v1h-1zM62 26h1v1h-1zM69 12h1v1h-1zM69 21h1v1h-1zM69 30h1v1h-1z
+            M74 25h1v1h-1zM76 14h1v1h-1zM76 19h1v1h-1zM78 12h1v1h-1zM79 24h1v1h-1z"/>
+        <use href="#bj-far-specks" x="47" y="-7"/>
+      </g>
+      <g class="beam-snow" style="--fall:12" fill="#fffef5">
+        <path id="bj-near-specks" d="M33 29h1v1h-1zM35 23h1v1h-1zM36 28h1v1h-1zM42 18h1v1h-1zM46 23h1v1h-1z
+            M47 8h1v1h-1zM51 27h1v1h-1zM54 21h1v1h-1zM56 8h1v1h-1zM57 30h1v1h-1z
+            M58 12h1v1h-1zM61 25h1v1h-1zM65 19h1v1h-1zM68 26h1v1h-1zM70 13h1v1h-1z
+            M73 22h1v1h-1zM75 28h1v1h-1zM75 8h1v1h-1zM78 17h1v1h-1z"/>
+        <use href="#bj-near-specks" x="47" y="-12"/>
+      </g>
+    </g>
     <path fill="#ffe49e" opacity=".28" d="M46 31h5v-1h16v1h7v1H46z"/>
     <path fill="#fff2ba" opacity=".67" d="M53 31h11v1H53z"/>
     <path fill="#ffe299" opacity=".3" d="M31 10h2V9h2v1h2v1h1v3h-2v1h-4v-1h-1z"/>

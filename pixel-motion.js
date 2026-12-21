@@ -172,10 +172,10 @@ function animate(element, { glyphs, at }, copied, finish) {
 
 // Foreground layers follow the pointer. The sky counters them.
 const travel = {
-  sky: [-2.5, -1], clouds: [-.5, -.5], swifts: [-1.5, -1],
+  sky: [-.4, -.2], clouds: [-.5, -.5], swifts: [-1.5, -1],
   jingshan: [1.5, .5], trees: [3, 1], palace: [4.5, 1], hutong: [7, 1.5],
-  // Keep the bridge piers, boat and willow on the waterline.
-  bridge: [3.5, 0], willow: [4, 0], boat: [5, 0]
+  // Waterline and near-bank objects stay grounded as the view tilts.
+  bridge: [3.5, 0], willow: [4, 0], boat: [5, 0], quay: [6, 0]
 };
 
 function initLandscape(scene, quiet) {

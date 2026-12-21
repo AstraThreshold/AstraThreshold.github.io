@@ -1,15 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" class="beijing" width="308" height="56" viewBox="-42 0 154 28" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
-  <title>Beijing in snow · Shichahai, Beihai White Dagoba, hutongs, Jingshan and the Forbidden City</title>
+  <title>Beijing in snow · Shichahai, Beihai White Dagoba, hutongs, Jingshan, the Forbidden City corner tower and moat</title>
   <style>
     .beijing {
       --snow: #fffefa; --frost: #c3c9cf; --flake: #91a4b8; --crystal: #9caec3;
-      --snow-mid: #e7e7e5; --snow-light: #fff0d7; --thaw: #bc996f; --bark: #726557; --twigs: #968779;
-      --haze: #dadfe3; --hills: #dadfe1; --ridge: #9eacb2; --pavilion: #b18154; --far-window: #61494a;
+      --snow-mid: #e7e7e5; --snow-light: #fff0d7; --bark: #726557; --twigs: #968779;
+      --haze: #dadfe3; --hills: #dadfe1; --ridge: #9eacb2; --pavilion: #de9338; --glaze: #397469; --far-window: #403035;
       --cypress: #526f70; --leaves: #758d92; --shade: #364e53;
       --brick: #a6a3a1; --tile: #536171; --edge: #8394a3;
       --tiles: #c97431; --ridge-cap: #884825; --beam: #405e70;
       --shadow: #383f4c; --red: #bd5336; --door: #7a4035;
-      --gold: #fbb750; --stone: #9fadb7; --wall: #b14937;
+      --gold: #fbb750; --stone: #9fadb7;
+      --wall-shade: #883b32; --tile-shade: #e29c45; --snow-blue: #ecf1f5; --snow-dim: #d1d7df;
+      --lattice: #40363a; --lit-wood: #c6633d; --moat-light: #dcad70;
+      --masonry: #9b8f83; --stone-shade: #746e6d;
+      --lamp-rim: #81909d;
       --window: #694f40; --lantern: #e25629;
       --water: #87afc5; --deep: #507792; --ripple: #d5edf2; --reflection: #ffcf7a;
       --marble: #bfbdba; --rail: #f4faff; --arch: #778898; --underpass: #3f5868;
@@ -20,13 +24,17 @@
     .beijing .day { display: var(--bj-day, inline); }
     .beijing .night {
       display: var(--bj-night, none);
-      --snow-mid: #b8c1d1; --snow-light: #f3d5ae; --thaw: #b88662; --bark: #746865; --twigs: #99877b;
-      --haze: #424554; --hills: #414958; --ridge: #566981; --pavilion: #a87746; --far-window: #ffd993;
+      --snow-mid: #b8c1d1; --snow-light: #f3d5ae; --bark: #746865; --twigs: #99877b;
+      --haze: #424554; --hills: #414958; --ridge: #566981; --pavilion: #d89b47; --glaze: #498980; --far-window: #252536;
       --cypress: #3b5264; --leaves: #607992; --shade: #253447;
       --brick: #746666; --tile: #343f52; --edge: #758aa1;
       --tiles: #97512b; --ridge-cap: #df893f; --beam: #567278;
       --shadow: #222630; --red: #cc633f; --door: #753931;
-      --gold: #ffc46a; --stone: #927860; --wall: #833e32;
+      --gold: #ffc46a; --stone: #927860;
+      --wall-shade: #914431; --tile-shade: #d78b43; --snow-blue: #bdc9de; --snow-dim: #9daec5;
+      --lattice: #201e29; --lit-wood: #e69855; --moat-light: #efae59;
+      --masonry: #93654a; --stone-shade: #604a49; --night-lights: inline;
+      --lamp-rim: #fdcc80;
       --window: #ffbf68; --lantern: #ff8a43;
       --water: #354e6c; --deep: #1e304b; --ripple: #8eb7cd; --reflection: #ffdb91;
       --marble: #857d7c; --rail: #c6d8e8; --arch: #535568; --underpass: #202938;
@@ -34,6 +42,8 @@
       --stupa: #fff2d7; --stupa-half: #d5d6dc; --stupa-edge: #8792a9; --spire: #a37c4c;
       --hull: #402c2a; --canopy: #873c2d; --cabin: #ffdb85;
     }
+    .bj-night-light { display: var(--night-lights, none); }
+    .bj-flood { display: var(--night-lights, none); fill: url(#bj-flood-wash); opacity: var(--flood-strength, .26); }
 
     :root[data-theme="dark"] .beijing {
       --bj-day: none; --bj-night: inline;
@@ -68,10 +78,7 @@
       .beijing .light { animation: bj-glow 4.8s steps(3) infinite; }
       .beijing .lanterns { animation-delay: -2.8s; animation-duration: 3.2s; }
       .beijing .scull { animation: bj-scull 9s steps(6) -2s infinite alternate; }
-      .beijing .oar {
-        transform-box: fill-box; transform-origin: right top;
-        animation: bj-row 3s steps(1) infinite;
-      }
+      .beijing .oar { animation: bj-row 3s steps(1) infinite; }
       .beijing .ripples { animation: bj-ripple 3.6s steps(2) infinite alternate; }
       .beijing .glints { animation: bj-ripple 2.7s steps(2) -1.8s infinite alternate-reverse; }
       .beijing .willow-tips { animation: bj-sway 5s steps(1) infinite; }
@@ -104,9 +111,9 @@
       to { transform: translateX(4px); }
     }
     @keyframes bj-row {
-      0%, 48%, 100% { transform: rotate(0); }
-      22% { transform: rotate(-12deg); }
-      70% { transform: rotate(12deg); }
+      0%, 48%, 100% { transform: translateY(0); }
+      22% { transform: translateY(-14px); }
+      70% { transform: translateY(-28px); }
     }
     @keyframes bj-ripple {
       from { transform: translateX(-1px); opacity: .45; }
@@ -167,31 +174,35 @@
     }
   </style>
 
-  <!-- Each light travels with the architecture that carries it. -->
+  <!-- Half a viewBox unit is one pixel at the 308 × 56 design size. -->
   <g class="day">
     <g data-plane="sky">
-      <path fill="#f19652" d="M-6 3h5v1h2v2h1v2h1v4H2v2H0v1h-7v-1h-2v-2h-1V8h1V6h1V4h2z"/>
-      <path fill="#eb753b" d="M-10 10H3v2h-13zM-9 13H2v1H-9zM-7 14h7v1h-7z"/>
+      <g transform="translate(-42 0) scale(.5)">
+        <path fill="#f19652" d="M73 6h8v1h2v1h2v2h2v2h1v2h1v8h-1v2h-1v2h-2v2h-2v1h-2v1h-8v-1h-2v-1h-2v-2h-2v-2h-1v-2h-1v-8h1v-2h1v-2h2V8h2V7h2z"/>
+        <path fill="#eb753b" d="M65 19h24v3H65zM66 23h22v1h-1v2H67v-2h-1zM69 27h16v1h-2v1H71v-1h-2z"/>
+      </g>
     </g>
     <g data-plane="clouds">
-      <path class="mist" fill="var(--haze)" d="M-23 10h5V9h3V8h3v1h3v1h4v1h-18zM5 13h6v1H5zM10 11h9v-1h3V9h3v1h3v1h2v1H10z"/>
-      <path class="mist distant" fill="var(--haze)" d="M32 16h7v1h-7zM86 10h4V9h3V8h4v1h2v1h7v1H86zM99 12h3v1h-3z"/>
+      <g transform="scale(.5)" fill="var(--haze)">
+        <path class="mist" d="M-46 20h8v-1h3v-2h5v-1h4v1h3v2h6v1h7v1h-36zM9 25h12v1H9zM18 22h12v-1h4v-2h5v-1h8v1h5v2h6v1h4v1H18z"/>
+        <path class="mist distant" d="M64 32h15v1H64zM172 20h8v-2h5v-2h7v1h4v2h6v1h10v1h-40zM198 24h7v1h-7z"/>
+      </g>
     </g>
     <g data-plane="swifts">
-      <g transform="translate(31.5 .5) scale(.75)">
+      <g transform="translate(31.5 .5) scale(.5)">
         <g class="flock" fill="#616977">
           <g class="near">
-            <svg x="0" y="4" width="9" height="6" overflow="hidden">
-              <path class="wings" d="M0 1h3v1h2V1h1V0h3v1H7v1H6v1H5v1H4V3H2V2H0z
-                M0 8h6V7h3v1H7v1H5v1H4V9H0z
-                M0 15h1v-1h2v-1h3v1h2v1h1v1H7v-1H5v1H4v-1H2v1H0z"/>
+            <svg x="0" y="6" width="13" height="6" overflow="hidden">
+              <path class="wings" d="M0 1h4v1h2v1h2V2h1V1h1V0h3v1h-2v1h-1v1H9v1H8v1H6V4H5V3H3V2H0z
+                M0 8h4v1h5V8h4v1h-3v1H8v1H6v-1H3V9H0z
+                M0 16h2v-1h2v-1h5v1h2v1h2v1h-3v-1H8v1H6v-1H3v1H0z"/>
             </svg>
           </g>
           <g class="far">
-            <svg x="8" y="1" width="7" height="6" overflow="hidden">
-              <path class="wings" d="M0 1h2v1h2V1h1V0h2v1H6v1H5v1H4v1H3V3H2V2H0z
-                M0 8h4V7h3v1H6v1H4v1H3V9H0z
-                M0 16v-1h2v-1h3v1h1v1h1v1H5v-1H4v-1H3v1z"/>
+            <svg x="12" y="2" width="10" height="6" overflow="hidden">
+              <path class="wings" d="M0 1h3v1h2v1h1V2h1V1h1V0h2v1H9v1H8v1H7v1H6v1H5V4H4V3H2V2H0z
+                M0 8h3v1h4V8h3v1H8v1H6v1H5v-1H2V9H0z
+                M0 16h2v-1h2v-1h3v1h2v1h1v1H8v-1H6v1H5v-1H3v1H0z"/>
             </svg>
           </g>
         </g>
@@ -204,8 +215,6 @@
       <use href="#bj-jingshan"/>
     </g>
     <use data-plane="trees" href="#bj-trees"/>
-    <use data-plane="hutong" href="#bj-hutong"/>
-    <use data-plane="palace" href="#bj-palace"/>
     <g transform="translate(-42 0)">
       <use href="#bj-shichahai"/>
       <use data-plane="bridge" href="#bj-yinding"/>
@@ -216,14 +225,20 @@
       <use class="ripples" href="#bj-ripples"/>
       <g data-plane="boat"><use class="scull" href="#bj-boat"/></g>
     </g>
+    <g data-plane="palace">
+      <use href="#bj-palace"/>
+      <use class="ripples" href="#bj-moat-glints"/>
+    </g>
+    <use data-plane="hutong" href="#bj-hutong"/>
+    <use data-plane="quay" href="#bj-flood-pole"/>
   </g>
   <g class="night">
     <g data-plane="sky">
-      <path fill="#ffda96" d="M-6 2h2v1h-1v4h1v1h1v1h4V8h1v2H1v1h-2v1h-5v-1h-2V9h-1V5h1V3h2z"/>
+      <path fill="#ffda96" transform="translate(-42 -1) scale(.5)" d="M72 4h5v1h-2v2h-1v5h1v2h2v2h2v1h5v-1h2v-2h1v3h-1v2h-1v1h-1v1h-2v1h-2v1h-7v-1h-2v-1h-1v-1h-1v-2h-1v-2h-1V10h1V8h1V7h1V6h2z"/>
       <g fill="#ffd8a1">
-        <path d="M-18 4h1v1h-1zM6 7h1v1H6zM12 5h1v1h-1zM32 5h1v1h-1zM98 4h1v1h-1zM104 12h1v1h-1z"/>
+        <path d="M-18 4h1v1h-1zM6 7h1v1H6zM12 5h1v1h-1zM32 5h1v1h-1zM103 4h1v1h-1zM95 2h1v1h-1z"/>
         <path class="star" d="M31 5h1V4h1v1h1v1h-1v1h-1V6h-1z"/>
-        <path class="star east" d="M97 4h1V3h1v1h1v1h-1v1h-1V5h-1z"/>
+        <path class="star east" d="M102 4h1V3h1v1h1v1h-1v1h-1V5h-1z"/>
         <path class="dust" d="M12 12h1v1h-1zM46 1h1v1h-1zM65 4h1v1h-1z"/>
         <g class="meteor" opacity="0">
           <path d="M13 1h2v1h-2z"/>
@@ -243,15 +258,6 @@
       <use href="#bj-jingshan"/>
     </g>
     <use data-plane="trees" href="#bj-trees"/>
-    <g data-plane="hutong">
-      <use href="#bj-hutong"/>
-      <path class="light lanterns" fill="#fff1b2" opacity="0" d="M23 23h2v1h-2zM37 23h2v1h-2z"/>
-      <path class="light" fill="#fff1b2" opacity="0" d="M42 26h2v1h-2z"/>
-    </g>
-    <g data-plane="palace">
-      <use href="#bj-palace"/>
-      <path class="light" fill="#fff1b2" opacity="0" d="M77 19h2v2h-2zM86 19h2v2h-2z"/>
-    </g>
     <g transform="translate(-42 0)">
       <use href="#bj-shichahai"/>
       <use data-plane="bridge" href="#bj-yinding"/>
@@ -262,6 +268,16 @@
       <use class="ripples" href="#bj-ripples"/>
       <g data-plane="boat"><use class="scull" href="#bj-boat"/></g>
     </g>
+    <g data-plane="palace">
+      <use href="#bj-palace"/>
+      <use class="ripples" href="#bj-moat-glints"/>
+    </g>
+    <g data-plane="hutong">
+      <use href="#bj-hutong"/>
+      <path class="light lanterns" fill="#fff1b2" opacity="0" d="M23 23h2v1h-2zM37 23h2v1h-2z"/>
+      <path class="light" fill="#fff1b2" opacity="0" d="M42 26h2v1h-2z"/>
+    </g>
+    <use data-plane="quay" href="#bj-flood-pole"/>
   </g>
   <!-- Snow on the path and rooftops stays attached to the matching parallax plane. -->
   <use href="#bj-snow-banks"/>
@@ -275,13 +291,63 @@
       <g transform="translate(47 22)"><use class="landing on-tile" href="#bj-speck" style="--phase:-6.2s"/></g>
     </g>
     <g data-plane="palace">
-      <g transform="translate(85 5.5)"><use class="landing on-tile" href="#bj-speck" style="--phase:-2.6s"/></g>
+      <g transform="translate(86 3.5)"><use class="landing on-tile" href="#bj-speck" style="--phase:-2.6s"/></g>
     </g>
   </g>
   <g class="flurry close">
     <g class="wind"><use href="#bj-near-snow"/><use href="#bj-near-snow" y="-32"/></g>
   </g>
   <defs>
+    <!-- The pavilion has two small uplights. -->
+    <radialGradient id="bj-falloff" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="8">
+      <stop stop-color="#ffdf93"/>
+      <stop offset=".36" stop-color="#ffb454" stop-opacity=".87"/>
+      <stop offset=".68" stop-color="#ff9736" stop-opacity=".46"/>
+      <stop offset="1" stop-color="#ff8332" stop-opacity="0"/>
+    </radialGradient>
+    <g id="bj-spot" fill="url(#bj-falloff)">
+      <path opacity=".28" d="M-3 0L-7 -8H7L3 0Z"/>
+      <path opacity=".52" d="M-1.8 0L-5 -8H5L1.8 0Z"/>
+      <path d="M-1 0L-3 -8H3L1 0Z"/>
+      <path fill="#ffe6a3" d="M-.5 -1h1v1h-1z"/>
+    </g>
+    <!-- Seen from the quay, the array shows its ribbed backs. Only the far lip catches light. -->
+    <linearGradient id="bj-lamp-spill">
+      <stop stop-color="#ffdb97" stop-opacity="0"/>
+      <stop offset=".6" stop-color="#ffdb97" stop-opacity=".13"/>
+      <stop offset="1" stop-color="#ffdc96" stop-opacity=".48"/>
+    </linearGradient>
+    <g id="bj-flood-pole" transform="translate(104 27.5) scale(.5)">
+      <path class="bj-night-light" fill="url(#bj-lamp-spill)" d="M-9 -37L-21 -36V-26L-7 -31Z"/>
+      <path fill="var(--shadow)" d="M-2 0v-5h1v-24h-4v-3h6v26h1v6z"/>
+      <path fill="var(--edge)" d="M-1 -28h1v22h-1zM-2 -5h1v4h-1zM-4 -31h4v1h-4z"/>
+      <path fill="var(--frost)" d="M-5 -1h3v-1h2v1h3v1h-8z"/>
+      <path fill="var(--shadow)" d="M-9 -38h8v1h1v3h1v3h-8v-1h-1v-3h-1z"/>
+      <path fill="var(--tile)" d="M-8 -37h3v2h-3zM-4 -37h3v2h-3zM-7 -34h3v2h-3zM-3 -34h3v2h-3z"/>
+      <path fill="var(--edge)" d="M-6 -37h1v2h-1zM-2 -37h1v2h-1zM-5 -34h1v2h-1zM-1 -34h1v2h-1z"/>
+      <path fill="var(--lamp-rim)" d="M-9 -37h1v2h-1zM-8 -34h1v2h-1z"/>
+      <path fill="var(--snow-mid)" d="M-8 -39h4v1h2v1h-6z"/>
+    </g>
+    <!-- One soft footprint on the outer timbers, strongest on the right facade. -->
+    <radialGradient id="bj-flood-wash" gradientUnits="userSpaceOnUse" cx="8" cy="30" r="26">
+      <stop stop-color="#ffdc8a"/>
+      <stop offset=".54" stop-color="#ffb354" stop-opacity=".78"/>
+      <stop offset="1" stop-color="#ff9838" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Restrict the light to the painted timber, plinths and eave edges. -->
+    <clipPath id="bj-pavilion-face">
+      <use href="#bj-pavilion-posts"/>
+      <path d="M2 11h18v1H2zM2 15h18v1H2z"/>
+    </clipPath>
+    <clipPath id="bj-turret-face">
+      <use href="#bj-turret-posts"/>
+      <path d="M0 21h6v1h10v2H6v-1H0z"/>
+    </clipPath>
+    <clipPath id="bj-gallery-face">
+      <use href="#bj-gallery-base"/>
+      <use href="#bj-gallery-posts"/>
+      <path d="M0 36h7v-1h7v-1h6v-1h5v-1h5v1h-5v1h-5v1h-6v1H7v1H0z"/>
+    </clipPath>
     <!-- Each 32-row strip repeats above the view so there is no break in the snowfall. -->
     <path id="bj-ice-star" fill="var(--crystal)" d="M0 -2h1v2h1v1H1v2H0V1h-1V0h1zM-2 -1h1v1h-1zM2 -1h1v1H2zM-2 1h1v1h-1zM2 1h1v1H2z"/>
     <g id="bj-fine-snow">
@@ -309,34 +375,45 @@
     </g>
     <g id="bj-snow-banks">
       <!-- A thin, broken line of snow on the lake path and along the palace wall. -->
-      <path fill="var(--frost)" d="M-151 27h8v1h-8zM-98 27h11v1h-11zM-78 27h4v1h-4zM-60 27.5h7v-1h2V26h2v.5h2v.5h3v.5h9v.5h-25zM-10 27.5H7v-1h4v.5h7v1h-28zM39 27h21v1H39zM68 27h6v1h-6zM87 27.5h8v-1h3V26h3v.5h2v.5h9v1H87z"/>
-      <path fill="var(--snow)" d="M-55 27h8v1h-8zM-39 27h4v1h-4zM-9 27h8v1h-8zM5 27h8v1H5zM43 27h8v1h-8zM92 27h9v1h-9zM103 27h5v1h-5z"/>
+      <path fill="var(--frost)" d="M-151 27h8v1h-8zM-98 27h11v1h-11zM-78 27h4v1h-4zM-60 27.5h7v-1h2V26h2v.5h2v.5h3v.5h9v.5h-25zM-10 27.5H7v-1h4v.5h7v1h-28zM97 27.5h6v-1h4v.5h5v1H97z"/>
+      <path fill="var(--snow)" d="M-55 27h8v1h-8zM-39 27h4v1h-4zM-9 27h8v1h-8zM5 27h8v1H5zM103 27h5v1h-5z"/>
     </g>
     <!-- Shichahai. The far shore sits behind the arch, with a strip of quay below the lake. -->
     <g id="bj-shichahai">
       <path fill="var(--hills)" d="M6 22h4v-3h4v-3h4v-1h3v-1h5v-1h3v1h3v1h5v1h7v-1h4v-1h5v2h3v1h2v3h3v5H6z"/>
       <path fill="var(--ridge)" d="M9 21h3v-4h2v-2h4v-1h3v1h2v2h3v-1h4v1h4v1h10v-1h3v-2h3v1h3v2h5v4H9z"/>
       <path fill="var(--cypress)" d="M6 21h3v-2h8v-2h3v1h2v-2h2v2h2v1h5v1h14v-2h4v-1h3v1h2v-3h2v4h2v3H6z"/>
-      <path fill="var(--water)" d="M6 22h17v-2h27v2h5v2h3v2h3v2H1v-1h1v-2h2v-1h2z"/>
-      <path fill="var(--deep)" d="M7 22h20v1H14v1H7zM48 22h7v2h-5v-1h-2zM47 25h8v1h-8zM31 26h4v1h-4z"/>
-      <path fill="var(--stone)" d="M0 27h12v-1h3v1h40v-1h3v-2h2v2h2v2H0z"/>
-      <path fill="var(--cypress)" d="M52 22h3v-2h1v-2h2v2h2v2h1v2h-4v-1h-5z"/>
-      <path fill="var(--leaves)" d="M55 20h1v-2h1v3h-2zM58 21h2v1h-2z"/>
-      <path fill="var(--snow-mid)" d="M2 26h4v1H2zM50 25h4v1h-4zM55 19h2v1h-2z"/>
+      <g transform="scale(.5)">
+        <path fill="var(--water)" d="M12 43h34v-4h82v17H2v-2h2v-3h3v-1h3v-2h4v-2h-2z"/>
+        <path fill="var(--deep)" opacity=".6" d="M12 43h34v2h-9v1h-8v-1h-5v2h-4v-1h-4v-1h-4z"/>
+        <path fill="var(--stone)" d="M0 54h24v-1h6v1h54v-1h10v1h40v2H0z"/>
+        <path fill="var(--snow-mid)" d="M5 53h10v1H5z"/>
+      </g>
     </g>
     <!-- Yinding Bridge, one broad stone arch with a low balustrade. -->
-    <g id="bj-yinding">
-      <path fill="var(--underpass)" d="M21 17h35v5H45v-1h-2v-1h-9v1h-2v1H21z"/>
-      <path fill="var(--arch)" d="M20 18h4v-1h4v-1h21v1h4v1h4v4H46v-2h-2v-1H33v1h-2v2H20z"/>
-      <path fill="var(--marble)" d="M20 17h5v-1h4v-1h19v1h4v1h5v4H47v-1h-1v-1h-2v-1H33v1h-2v1h-1v1H20z"/>
-      <path fill="var(--rail)" d="M20 17h5v-1h4v-1h19v1h4v1h5v1h-6v-1h-4v-1H30v1h-4v1h-6z"/>
-      <path fill="var(--arch)" d="M24 15h4v-1h4v-1h13v1h4v1h4v1h-5v-1h-4v-1H33v1h-4v1h-5zM25 19h3v1h-3zM49 19h3v1h-3z"/>
-      <path fill="var(--marble)" d="M23 14h2v3h-2zM28 13h2v3h-2zM33 12h2v3h-2zM38 12h1v3h-1zM42 12h2v3h-2zM47 13h2v3h-2zM52 14h2v3h-2z"/>
-      <path fill="var(--rail)" d="M23 14h2v1h-2zM28 13h2v1h-2zM33 12h2v1h-2zM38 12h1v1h-1zM42 12h2v1h-2zM47 13h2v1h-2zM52 14h2v1h-2z"/>
-      <path fill="var(--snow)" d="M23 13.5h2v.5h-2zM28 13h3v.5h-3zM32 12h3v.5h-3zM38 12h4v.5h-4zM46 13h3v.5h-3z"/>
-      <path fill="var(--deep)" d="M24 22h8v1h-3v1h-2v-1h-3zM45 22h8v1h-5v1h-2v-1h-1z"/>
-      <path fill="var(--ripple)" d="M29 23h3v1h-3zM45 23h2v1h-2z"/>
-      <path class="glints" fill="var(--reflection)" d="M37 20h4v1h-4zM36 22h6v1h-6zM38 23h2v1h-2zM37 24h4v1h-4zM35 26h5v1h-5z"/>
+    <g id="bj-yinding" transform="scale(.5)">
+      <path fill="var(--underpass)" d="M40 36h74v8H91v-1h-2v-2h-3v-1H68v1h-3v2h-2v1H40z"/>
+      <path fill="var(--arch)" d="M40 35h8v-2h9v-2h40v2h9v2h8v8H92v-2h-2v-1h-3v-1h-3v-1H70v1h-3v1h-3v1h-2v2H40z"/>
+      <path fill="var(--marble)" d="M40 34h9v-2h8v-2h7v-1h26v1h7v2h8v2h9v7h-8v-1H94v-1h-3v-1h-3v-1h-4v-1H70v1h-4v1h-3v1h-3v1H48v1h-8z"/>
+      <path fill="var(--rail)" d="M40 34h9v-1h4v-1h4v-1h6v-1h28v1h6v1h4v1h4v1h9v1h-9v-1h-5v-1h-4v-1h-6v-1H64v1h-6v1h-4v1h-4v1H40z"/>
+      <path fill="var(--arch)" d="M46 30h5v-1h5v-1h5v-1h5v-1h22v1h5v1h5v1h5v1h5v1h-6v-1h-5v-1h-5v-1h-5v-1H67v1h-5v1h-5v1h-5v1h-6zM56 36h5v1h-5zM96 35h5v1h-5zM104 38h6v1h-6z"/>
+      <path fill="var(--marble)" d="M46 28h2v6h-2zM56 26h2v6h-2zM66 24h2v6h-2zM76 24h2v6h-2zM86 24h2v6h-2zM96 26h2v6h-2zM106 28h2v6h-2z"/>
+      <path fill="var(--rail)" d="M45 28h4v1h-4zM55 26h4v1h-4zM65 24h4v1h-4zM75 24h4v1h-4zM85 24h4v1h-4zM95 26h4v1h-4zM105 28h4v1h-4z"/>
+      <path fill="var(--snow)" d="M46 27h3v1h-3zM55 26h3v1h-3zM64 24h4v1h-4zM75 23h3v1h-3zM95 26h3v1h-3z"/>
+      <!-- The broken arch and its light move with the bridge. -->
+      <path fill="var(--deep)" opacity=".55" d="M49 44h15v1h-2v2h-3v-1h-4v1h-4v-1h-2zM90 44h26v4h-7v1h-3v-2h-4v1h-3v-2h-5v1h-2v-2h-2z"/>
+      <path fill="var(--reflection)" opacity=".38" d="M72 40h10v2h-2v1h2v2h-3v1h1v2h-4v-1h-2v-1h-2v-2h3v-1h-3zM76 49h4v1h-1v1h-2v-1h-1z"/>
+      <path class="glints" fill="var(--reflection)" d="M74 40h6v1h-2v1h-3v-1h-1zM78 43h4v1h-2v1h-3v-1h1zM73 45h3v1h2v1h-3v-1h-2zM77 49h2v1h-2z"/>
+      <!-- The bank returns toward the viewer from the stone abutment.
+           Carry it past both limits of the nearer courtyard's travel. -->
+      <path fill="var(--deep)" opacity=".68" d="M114 43h22v13H89v-2h4v-1h3v-2h4v-2h5v-2h4v-2h5z"/>
+      <path fill="var(--arch)" d="M111 42h4v-3h22v18H93v-3h5v-2h4v-2h4v-3h3v-2h2z"/>
+      <path fill="var(--stone)" d="M110 42h3v-2h11v2h-7v3h-4v2h-5v2h-5v3h-5v2h-4v-2h3v-2h4v-2h4v-2h3v-2h2zM112 49h3v1h-3zM103 53h4v1h-4z"/>
+      <path fill="var(--frost)" d="M94 53v-2h4v-2h4v-2h4v-2h3v-2h2v-2h6v2h-4v2h-2v2h-4v2h-4v2h-4v2z"/>
+      <path fill="var(--snow)" d="M95 51h3v-2h4v-2h4v-2h3v-2h2v-2h3v2h-2v1h-2v2h-3v2h-4v1h-2v1h-2v2h-4z"/>
+      <use href="#bj-moat-pine" x="111" y="27"/>
+      <use href="#bj-moat-pine" x="120" y="30"/>
+      <path fill="var(--snow-mid)" d="M112 42h4v-1h5v1h7v2h-8v-1h-8z"/>
     </g>
     <!-- Bare lakeside willow. Snow rests on the upper faces of the bent limbs. -->
     <g id="bj-willow">
@@ -357,25 +434,32 @@
         <path fill="var(--arch)" d="M10 44v-3h3v-1h5v2h8v-1h4v1h4v2z"/>
         <path fill="var(--snow-mid)" d="M10 41h3v-1h5v1h-2v1h-6zM25 41h5v1h-5zM30 42h3v1h-3z"/>
       </g>
-      <path fill="var(--deep)" d="M6 22h11v1h-6v1H8v-1H6z"/>
+      <path fill="var(--deep)" opacity=".65" d="M6 22h11v1h-2v1h-3v-.5h-2v1H8V23H6z"/>
     </g>
     <!-- Only the fine pendulous tips move in the wind. -->
     <path id="bj-willow-tips" fill="var(--shoot)" d="M6 22h1v4H6v6H5v4H4v-5h1v-6h1zM10 20h1v8h-1v4H9v-6h1z
       M15 20h1v5h-1v5h-1v4h-1v-5h1v-5h1zM37 22h1v5h-1v4h-1v-5h1zM42 20h1v3h1v7h-1v-6h-1zM46 22h1v5h-1v2h-1v-3h1z"/>
-    <path id="bj-ripples" fill="var(--ripple)" d="M6 25h4v1H6zM14 23h3v1h-3zM26 25h4v1h-4zM33 24h2v1h-2zM43 26h4v1h-4zM50 24h3v1h-3z"/>
+    <path id="bj-ripples" fill="var(--ripple)" fill-opacity=".56" transform="scale(.5)" d="M10 50h3v-1h3v1h-2v1h-4zM63 48h2v1h3v1h-4v-1h-1zM87 48h3v-1h2v1h-1v1h-4z"/>
     <g id="bj-boat">
-      <path fill="var(--deep)" d="M15 25h15v1H15z"/>
-      <path fill="var(--hull)" d="M12 21h2v1h2v1h14v-1h2v-1h2v2h-2v1h-2v1H16v-1h-2v-1h-1v-1h-1zM20 19h9v4h-9z"/>
-      <path fill="var(--cabin)" d="M21 20h3v2h-3zM25 20h3v2h-3zM29 20h1v1h-1z"/>
-      <path fill="var(--canopy)" d="M19 19h1v-1h2v-1h5v1h2v1h1v1H19zM16 23h14v1H16z"/>
-      <path fill="var(--gold)" d="M21 18h7v1h-7zM17 22h13v1H17z"/>
-      <path fill="var(--snow)" d="M20 18h2v-1h5v1h-4v1h-3z"/>
-      <path fill="var(--reflection)" d="M21 25h3v1h-3zM25 26h2v1h-2z"/>
-      <!-- Stern oar and boatman. -->
-      <path fill="var(--shadow)" d="M15 17h2v2h-2zM16 19h2v4h-3v-3h1z"/>
-      <path fill="#ce8d4e" d="M14 17h4v1h-4zM14 20h2v1h-2z"/>
-      <path class="oar" stroke="#734d39" d="M16 20l-5 5"/>
-      <path fill="var(--ripple)" d="M9 26h3v1H9z"/>
+      <g transform="scale(.5)">
+        <path fill="var(--deep)" opacity=".8" d="M31 50h30v1h-4v1h-4v-1h-4v2h-6v-1h-4v1h-3v-2h-5z"/>
+        <path fill="var(--hull)" d="M25 42h3v1h2v1h3v1h26v-1h3v-1h3v-1h3v2h-2v1h-2v2h-3v2h-3v1H34v-1h-3v-2h-2v-2h-2v-1h-2zM39 38h20v7H39z"/>
+        <path fill="var(--cabin)" d="M41 39h4v5h-4zM46 39h4v5h-4zM51 39h4v5h-4zM57 40h3v3h-3z"/>
+        <path fill="var(--canopy)" d="M37 40v-2h2v-2h3v-1h3v-1h7v1h3v1h2v1h2v1h2v2zM29 45h34v1h-2v1H31v-1h-2z"/>
+        <path fill="var(--gold)" d="M42 37h13v1H42zM35 44h25v1H35z"/>
+        <path fill="var(--snow-mid)" d="M39 37h2v-2h4v-1h8v1h2v1h2v1H43v1h-4z"/>
+        <path fill="var(--snow)" d="M42 35h4v-1h5v1h-3v1h-6zM52 36h3v1h-3z"/>
+        <path fill="var(--reflection)" opacity=".7" d="M42 50h4v1h-2v1h-3v-1h1zM50 51h3v1h-2v1h-3v-1h2z"/>
+        <!-- The three oar positions share one pivot at the boatman's hand. -->
+        <path fill="var(--shadow)" d="M30 34h4v4h-4zM29 40h2v-2h4v1h1v5h-6v-2h-1z"/>
+        <path fill="#ce8d4e" d="M28 35h8v1h-8zM30 34h4v1h-4zM29 40h3v1h-3zM33 36h1v2h-1z"/>
+        <svg x="15" y="40" width="16" height="14" overflow="hidden">
+          <path class="oar" fill="#734d39" d="M15 0h1v2h-2v2h-2v2h-2v2H8v2H6v2H4v-2h1V8h2V6h2V4h2V2h2V1h2z
+            M14 14h2v2h-3v1h-2v2H8v1H6v2H2v-2h2v-1h2v-1h2v-1h2v-1h2v-1h2z
+            M14 28h2v2h-1v2h-1v2h-1v2h-2v3h-1v2H7v-2h1v-2h1v-2h2v-2h1v-2h1v-2h1z"/>
+        </svg>
+        <path fill="var(--ripple)" d="M16 51h2v1h4v-1h2v1h-1v1h-6v-1h-1z"/>
+      </g>
     </g>
 
     <g id="bj-cypress">
@@ -392,8 +476,9 @@
       <path fill="var(--tile)" d="M6 1h28v1h1v1h1v1h2v1h2v2h-2v1H2V7H0V5h2V4h2V3h1V2h1z"/>
       <path fill="var(--edge)" d="M3 4h2V3h2V2h26v1h2v1h2v1H3zM2 6h7v1H2zM31 6h7v1h-7z"/>
       <path fill="var(--snow-mid)" d="M7 0h14v1H7zM25 0h7v1h-7zM2 4h3V3h2V2h26v1h1v1h3v1h-4v1h-3V5h-5V4h-4v1h-4v1h-6V5H8v1H5V5H2z"/>
-      <path fill="var(--snow)" d="M8 0h8v1H8zM6 3h2V2h3v1H9v1H6zM12 2h3v2h-3zM17 2h2v3h-2zM21 2h2v2h-2zM26 2h2v2h-2zM31 3h2v1h-2z"/>
-      <path fill="var(--frost)" d="M10 3h1v2h-1zM15 2h1v3h-1zM19 2h1v3h-1zM23 3h1v1h-1zM28 2h1v3h-1zM32 3h1v2h-1z"/>
+      <path fill="var(--snow)" d="M8 0h8v1H8zM6 3h2V2h2v1H9v2H6zM12 2h2v3h-2zM17 2h2v3h-2zM21 2h2v2h-2zM26 2h2v3h-2zM30 2h2v3h-2z"/>
+      <path fill="var(--frost)" d="M9 3h1v2H9zM14 2h1v3h-1zM19 2h1v3h-1zM24 3h1v2h-1zM29 2h1v3h-1zM33 3h1v2h-1z"/>
+      <path fill="var(--edge)" d="M9 4h1v1H9zM14 4h1v1h-1zM19 3h1v2h-1zM24 4h1v1h-1zM29 3h1v2h-1z"/>
       <path fill="var(--shadow)" d="M2 7h36v1H2zM9 5h1v1H9zM14 5h1v1h-1zM19 5h1v1h-1zM24 5h1v1h-1zM29 5h1v1h-1z"/>
     </g>
     <g id="bj-house">
@@ -402,48 +487,47 @@
       <use href="#bj-grey-roof" transform="scale(.5)"/>
     </g>
 
-    <!-- One unit in the roofs and winter branches is half a landscape pixel. -->
-    <g id="bj-hip">
-      <!-- Raised corners, ridge ornament, amber tile ends and shaded fascia. -->
-      <path fill="var(--shadow)" d="M1 13h5v2h22v5H8v-1H5v-1H3v-2H1z"/>
-      <path fill="var(--beam)" d="M8 18h20v1H8zM11 19h3v1h-3zM19 19h3v1h-3z"/>
-      <path fill="var(--tiles)" d="M0 11h1v1h2v1h2v-1h2v-1h2V9h2V7h2V5h15v13H9v-1H5v-1H2v-2H0z"/>
-      <path fill="var(--gold)" d="M0 10h1v2h1v1h2v1h3v1h4v1h17v1H9v-1H5v-1H2v-1H1v-1H0zM11 3h2v1h1v1h14v1H12V5h-1z"/>
-      <path fill="var(--ridge-cap)" d="M12 6h16v1H12zM12 4h1v2h-1zM11 7h1v2h-1z"/>
-      <!-- Snow in the pans, with narrow tile ribs running down the pitch. -->
-      <path fill="var(--snow-mid)" d="M13 4h15v1H13zM12 7h16v7h-5v1h-5v-1h-3v1H9v-1H6v-1H4v-1h3v-2h2V9h2V8h1z"/>
-      <path fill="var(--frost)" d="M14 7h14v1H14zM12 10h1v2h-1v2h-2v-1h1v-2h1zM17 8h1v2h-1v2h-1v2h-1v-2h1v-2h1zM21 8h1v3h-1v3h-1v-3h1zM24 8h1v6h-1z"/>
-      <path fill="var(--snow)" d="M13 8h2v2h-1v2h-1v1h-1v-2h1zM18 8h2v2h-1v2h-1v1h-1v-2h1zM22 8h1v3h-1v2h-1v-2h1zM25 8h2v5h-2z"/>
-      <path fill="var(--thaw)" d="M8 13h2v1H8zM14 13h1v2h-1zM19 14h1v1h-1zM24 12h1v3h-1zM27 14h1v1h-1z"/>
-      <!-- The diagonal hip cuts across the tile courses and sweeps up at the tip. -->
-      <path fill="var(--tiles)" d="M2 12h4v-1h2v-1h2V9h1V8h1V7h2v2h-1v1h-1v1h-2v1H8v1H5v1H3v-1H2z"/>
-      <path fill="var(--gold)" d="M3 12h2v-1h2v-1h2V9h1V8h1V7h1V6h1v2h-1v1h-1v1h-1v1H8v1H6v1H3z"/>
-      <path fill="var(--snow-mid)" d="M1 11h1v1H1zM4 11h2v-1h2V9h1v2H7v1H4zM10 7h1V6h1v2h-2zM11 2h2v1h-2z"/>
-      <path fill="var(--thaw)" d="M10 16h1v1h-1zM14 16h1v1h-1zM18 16h1v1h-1zM22 16h1v1h-1zM26 16h1v1h-1z"/>
-    </g>
-    <g id="bj-wing">
-      <!-- Two outer roofs behind the projecting gable. -->
-      <path fill="var(--shadow)" d="M6 23h21v6H14v-1h-4v-2H6zM2 33h22v7H11v-1H7v-2H2z"/>
-      <path fill="var(--beam)" d="M12 38h13v2H12zM15 40h4v2h-4zM14 27h9v1h-9z"/>
-      <path fill="var(--tiles)" d="M5 20h1v2h6v-1h3v-1h4v-1h8v8H13v-1H9v-1H7v-2H5zM1 31h2v1h5v-1h4v-1h3v-3h12v11H10v-1H6v-1H3v-2H1z"/>
-      <path fill="var(--gold)" d="M5 19h1v2h1v1h2v1h3v1h4v1h9v1H13v-1H9v-1H7v-1H5zM1 29h1v2h1v1h3v1h3v1h4v1h10v2H10v-1H6v-1H4v-1H2v-1H1z"/>
-      <path fill="var(--snow-mid)" d="M7 21h5v-1h4v-1h4v1h3v2h-6v1h-6v-1H7zM3 31h4v-1h4v-1h2v-1h2v4h-3v1H8v-1H3z"/>
-      <path fill="var(--frost)" d="M11 22h2v1h-2zM15 21h1v2h-1zM19 20h1v2h-1zM8 31h1v2H8zM11 30h1v2h-1z"/>
-      <path fill="var(--snow)" d="M9 21h3v1H9zM13 20h2v1h-2zM16 20h2v2h-2zM5 31h3v1H5zM9 30h2v1H9z"/>
-      <path fill="var(--ridge-cap)" d="M10 33h2v-2h2v-3h2v-3h2v-2h2v1h2v2h2v3h4v5h-6v-2h-2v-2h-3v2h-3v2h-4z"/>
-      <path fill="var(--gold)" d="M9 33h2v-1h2v-2h2v-3h1v-2h2v-2h2v2h2v2h2v2h2v1h-3v-1h-2v-2h-2v-1h-1v2h-1v2h-1v2h-2v1h-2v1H9z"/>
-      <path fill="var(--snow-mid)" d="M11 31h2v-2h1v-2h2v-2h1v-2h2v1h-1v2h-1v2h-2v2h-1v1h-1v1h-2z"/>
-      <path fill="var(--beam)" d="M16 32h1v-2h1v-1h2v1h1v2h1v2h-6z"/>
-    </g>
-    <g id="bj-front-roof">
-      <path fill="var(--shadow)" d="M2 7h44v3h-4v2H6v-2H2z"/>
-      <path fill="var(--tiles)" d="M1 5h5V4h4V3h3V1h22v2h3v1h4v1h5v3h-4v2H5V8H1z"/>
-      <path fill="var(--gold)" d="M0 4h1v1h2v1h3v1h4v1h28V7h4V6h3V5h2V4h1v3h-3v1h-4v1H7V8H3V7H0zM13 0h1v1h20V0h1v2H13z"/>
-      <path fill="var(--snow-mid)" d="M4 5h4V4h3V3h3V2h20v1h3v1h3v1h4v1h-8v1h-6V6h-6v1h-5V6h-6v1h-3V6H4z"/>
-      <path fill="var(--snow)" d="M7 5h3V4h3v1h-2v1H7zM14 3h3v1h-1v1h-2zM18 2h2v3h-2zM22 2h2v3h-2zM26 3h2v2h-2zM30 3h2v2h-2zM36 4h2v1h-2z"/>
-      <path fill="var(--frost)" d="M13 4h1v2h-1zM17 3h1v3h-1zM21 2h1v4h-1zM25 3h1v3h-1zM29 3h1v3h-1zM33 3h1v3h-1zM37 5h2v1h-2z"/>
-      <path fill="var(--gold)" d="M7 6h2V5h2V4h2V3h1V2h2v1h-1v1h-1v1h-2v1h-2v1H7zM32 2h2v1h1v1h2v1h2v1h2v1h-3V6h-2V5h-2V4h-1V3h-1z"/>
-      <path fill="var(--thaw)" d="M15 5h1v2h-1zM20 5h1v1h-1zM25 6h1v1h-1zM29 5h1v2h-1zM34 6h1v1h-1z"/>
+    <!-- The crown projects towards the viewer. The side ridges sit below it. -->
+    <g id="bj-turret-half">
+      <!-- Only the exposed timbers catch the light across the moat. -->
+      <path fill="var(--door)" d="M0 9h11v6h3v5h2v10H0z"/>
+      <path fill="var(--lattice)" d="M0 22h16v6H0z"/>
+      <path id="bj-turret-posts" fill="var(--red)" d="M0 22h1v5h4v-4h1v4h4v-4h1v4h4v-4h1v5H0z"/>
+      <path fill="var(--lit-wood)" d="M0 24h1v3H0zM5 25h1v2H5zM10 25h1v2h-1zM15 25h1v2h-1z"/>
+      <!-- The lower hip sweeps out beyond the red bays. -->
+      <path fill="var(--shadow)" d="M0 16h14v2h2v2h5v3h-5v1H6v-1H0z"/>
+      <path fill="var(--beam)" d="M0 21h6v1h9v1H6v-1H0zM16 22h3v1h-3z"/>
+      <rect class="bj-flood" clip-path="url(#bj-turret-face)" y="21" width="16" height="7"/>
+      <path fill="var(--tiles)" d="M0 16h11v1h4v1h2v1h2v1h3v2H5v-1H0z"/>
+      <path fill="var(--snow-mid)" d="M1 16h9v1h4v1h2v1h3v1h-3v1h-3v-1h-1v1H9v-1H4v-1H1z"/>
+      <path fill="var(--snow)" d="M1 17h2v2H1zM5 17h2v3H5zM9 18h2v3H9zM13 18h2v3h-2zM16 19h2v1h-2z"/>
+      <path fill="var(--frost)" d="M3 17h1v2H3zM7 17h1v3H7zM11 18h1v2h-1zM15 19h1v1h-1z"/>
+      <path fill="var(--gold)" d="M0 17h1v1h2v1h3v1h4v1h8v-1h3v-1h1v2h-2v1H9v-1H5v-1H2v-1H0z"/>
+      <!-- Short gables project from each side of the middle tier. -->
+      <path fill="var(--shadow)" d="M0 13h13v2h5v3h-5v1H7v-1H4v-1H0z"/>
+      <path fill="var(--beam)" d="M1 16h4v1H1zM7 17h5v1H7z"/>
+      <path fill="var(--tiles)" d="M0 13h6v-2h4v1h2v2h2v1h5v2h-4v1H9v-1H4v-1H0z"/>
+      <path fill="var(--snow-mid)" d="M1 12h5v-1h2v3h4v-1h1v1h2v1h3v1h-6v-1H8v1H4v-1H1z"/>
+      <path fill="var(--snow)" d="M1 12h2v2H1zM4 12h2v3H4zM12 14h2v2h-2zM15 15h2v1h-2z"/>
+      <path fill="var(--frost)" d="M3 13h1v2H3zM14 14h1v2h-1z"/>
+      <path fill="var(--ridge-cap)" d="M6 15h1v-2h1v-2h1v1h1v1h1v1h1v1h1v1H6z"/>
+      <path fill="var(--gold)" d="M0 13h1v1h3v1h2v1H3v-1H0zM4 15h2v-2h1v-1h1v-2h1v2h1v1h1v1h1v1h2v1h-3v-1H9v-1H8v1H7v1H4zM9 16h7v-1h2v-1h1v2h-2v1H9z"/>
+      <path fill="var(--snow-mid)" d="M5 13h1v1H5zM8 10h1v1H8zM16 14h2v1h-2z"/>
+      <!-- Gilt ridge ornaments frame each steep gable. Thin snow collects
+           between the glazed rolls, leaving the diagonal ridges visible. -->
+      <path fill="var(--shadow)" d="M0 8h9v1h4v3H9v1H5v-1H2v-1H0z"/>
+      <path fill="var(--beam)" d="M0 10h4v1H0zM6 11h4v1H6z"/>
+      <path fill="var(--tiles)" d="M0 2h4v1h1v2h1v1h1v1h2v1h2v1h4v2H5v-1H0z"/>
+      <path fill="var(--ridge-cap)" d="M1 7h1V4h1V2h1v2h1v1h1v2h2v1H1z"/>
+      <path fill="var(--snow-mid)" d="M1 3h2v2H2v2h4v1h4v1h3v1H6V9H3V8H1zM5 5h1v1h1v1H5z"/>
+      <path fill="var(--snow)" d="M1 4h1v3H1zM2 6h1v2H2zM4 7h2v2H4zM7 8h2v2H7zM10 9h2v1h-2z"/>
+      <path fill="var(--frost)" d="M3 7h1v2H3zM6 8h1v1H6zM9 9h1v1H9z"/>
+      <path fill="var(--gold)" d="M0 2h1v1h2V1h1v3h1v1h1v1h1v1h2v1H7V7H5V6H4V5H3v1H2v1H1v1H0zM0 7h1v1h3v1h4v1h5V9h2V8h1v2h-2v1H7v-1H4V9H1V8H0z"/>
+      <path fill="var(--ridge-cap)" d="M3 3h1v3H3zM4 5h1v2H4zM2 10h3v1H2zM8 12h1v3H8z"/>
+      <!-- Drifts taper between the round tiles before the gilt hip ribs. -->
+      <path fill="var(--snow)" d="M3 1h1v1H3zM1 4h1v3H1zM4 7h2v1H4zM1 12h2v2H1zM4 13h2v2H4zM11 13h2v1h1v1h-2v-1h-1zM9 18h2v2H9zM13 18h2v1h-2z"/>
+      <path fill="var(--frost)" d="M3 7h1v2H3zM3 13h1v1H3zM11 18h1v2h-1z"/>
+      <path fill="var(--tiles)" d="M6 9h1v1H6zM9 9h1v1H9zM7 19h1v1H7zM12 19h1v2h-1zM16 19h1v1h-1z"/>
     </g>
 
     <path id="bj-hills" fill="var(--hills)" d="M0 27h3v-1h4v-2h4v-1h3v-2h3v-1h4v-1h6v1h4v1h4v-1h3v-1h4v-2h4v-1h3v-1h4v1h3v2h4v1h24v-1h3v-2h4v-1h4v1h3v2h4v1h3v2h3v2h2v2h2v3H0z"/>
@@ -468,29 +552,42 @@
     </g>
 
     <g id="bj-jingshan">
-      <!-- Wanchun Pavilion above the wooded ridge of Jingshan. -->
-      <g transform="translate(43 2.5) scale(.5)">
-        <path fill="var(--pavilion)" d="M14 0h2v3h3v1h2v1h3v1h3v2H3V6h3V5h3V4h2V3h3zM3 11h5v-1h14v1h5v3H3zM2 17h4v-1h18v1h4v3H2z"/>
-        <path fill="var(--beam)" d="M3 5h1v2h3v1h16V7h3V5h1v3h-2v1h-3v2H8V9H5V8H3zM1 11h2v1h3v1h18v-1h3v-1h2v2h-2v1h-3v2H6v-2H3v-1H1zM0 16h1v2h4v1h20v-1h4v-2h1v3h-2v1h-1v5H3v-5H2v-1H0z"/>
-        <path fill="var(--shade)" d="M7 8h16v1H7zM6 14h18v1H6zM4 20h22v1H4zM2 24h26v1H2z"/>
-        <path fill="var(--far-window)" d="M5 21h2v3H5zM10 21h2v3h-2zM14 21h2v3h-2zM18 21h2v3h-2zM23 21h2v3h-2z"/>
-        <path fill="var(--snow-mid)" d="M5 6h3V5h2V4h3V3h4v1h3v1h2v1h3v1h-5V6H9v1H5zM3 11h3v-1h18v1h3v1h-5v-1H8v1H3zM2 17h3v-1h20v1h3v1h-6v-1H7v1H2z"/>
-        <path fill="var(--snow)" d="M8 5h3V4h2v2H8zM14 4h2v2h-2zM6 10h4v1H6zM11 10h2v2h-2zM15 10h2v2h-2zM19 10h2v1h-2zM6 16h3v1H6zM10 16h2v2h-2zM14 16h2v2h-2zM18 16h2v2h-2z"/>
-        <path fill="var(--frost)" d="M17 4h1v2h-1zM20 5h1v1h-1zM13 10h1v2h-1zM21 10h1v2h-1zM12 16h1v2h-1zM20 16h1v2h-1zM24 17h3v1h-3z"/>
-      </g>
+      <!-- The ridge is widest beneath the summit. Clumps of cypress break
+           the snow line, with bare branches standing against the sky. -->
       <path fill="var(--ridge)" d="M6 27h7v-2h8v-3h9v-2h4v-1h4v-1h3v-1h2v-1h1v-1h13v1h4v1h6v1h2v1h5v2h22v-3h6v2h2v2h4v2h3v2h1v2H6z"/>
-      <path fill="var(--leaves)" d="M33 22h5v-2h3v-1h4v-2h4v1h-2v1h-3v2h-2v2h-9zM51 18h2v-1h4v2h-3v1h-3zM58 20h2v-2h3v-1h2v2h2v1h2v2H58z"/>
-      <path fill="var(--cypress)" d="M36 25h5v-2h4v-2h4v-1h4v2h2v-1h3v-1h2v1h3v-2h2v2h4v7H36z"/>
-      <path fill="var(--snow-mid)" d="M34 19h2v1h-2zM41 16h4v1h-4zM50 15h5v1h-5zM56 18h3v1h-3z"/>
-      <!-- Keep the bare crowns below the pavilion's lowest roof. -->
-      <g transform="translate(1.5 0) scale(.5)">
+      <g transform="scale(.5)">
+        <path fill="var(--ridge)" d="M53 42v-4h6v-3h4v-2h5v-3h5v-2h4v-2h5v-2h3v-2h4v-1h3v-2h18v1h4v2h4v2h4v2h5v3h4v2h4v2h5v2h5v8H53z"/>
+        <path fill="var(--leaves)" d="M57 40v-5h6v-3h4v-2h5v-2h4v1h4v-3h4v-3h3v-2h2v3h3v-2h3v-1h5v2h5v-1h4v2h4v-3h3v2h3v3h5v2h3v-1h2v3h4v3h4v3h6v8H57z"/>
+        <path fill="var(--cypress)" d="M60 41v-6h5v-3h3v-3h2v4h4v-2h5v-2h5v-3h2v2h3v-4h2v-2h2v5h4v-2h4v3h5v-2h4v-2h2v-2h2v4h3v2h4v3h3v-2h4v4h6v2h6v9H60z"/>
+        <path fill="var(--shade)" d="M77 41v-6h6v-3h4v-2h3v4h3v-2h5v-2h3v-2h2v4h3v2h4v-3h3v-3h2v2h3v4h3v-2h4v6h6v6H77z"/>
+        <path fill="var(--leaves)" d="M85 32h4v1h-4zM94 28h4v2h-4zM104 31h3v1h-3zM110 27h4v1h-4zM96 36h3v-2h2v2h2v1h-7zM102 39h5v1h-5zM117 34h5v1h-5zM128 33h4v1h-4z"/>
+        <path fill="var(--frost)" d="M62 33h4v1h-4zM73 29h5v1h-5zM84 25h4v1h-4zM92 22h5v1h-5zM98 25h4v1h-4zM106 22h5v1h-5zM114 24h5v1h-5zM125 29h4v1h-4zM88 34h5v1h-5zM108 32h3v1h-3z"/>
+        <path fill="var(--snow-mid)" d="M67 30h3v1h-3zM80 26h3v1h-3zM88 21h4v1h-4zM93 19h10v1H93zM105 19h5v1h-5zM98 24h3v1h-3zM112 21h3v1h-3zM118 24h3v1h-3zM87 30h3v1h-3zM97 35h3v1h-3zM114 28h3v1h-3z"/>
+      </g>
+      <!-- Wanchun Pavilion, three green-edged roofs above six red posts. -->
+      <g transform="translate(45 1.5) scale(.5)">
+        <path fill="var(--shade)" d="M5 4h12v3h2v3h1v3H2v-3h1V7h2zM2 15h18v1H2z"/>
+        <path fill="var(--far-window)" d="M3 12h16v3H3z"/>
+        <path id="bj-pavilion-posts" fill="var(--red)" d="M3 12h1v3H3zM6 12h1v3H6zM9 12h1v3H9zM12 12h1v3h-1zM15 12h1v3h-1zM18 12h1v3h-1z"/>
+        <path fill="var(--pavilion)" d="M10 0h2v2h2v1h3v1H5V3h3V2h2zM5 6h12v1h2v1H3V7h2zM3 9h16v1h2v1H1v-1h2z"/>
+        <path fill="var(--glaze)" d="M4 3h1v1h12V3h1v2H4zM2 6h1v1h2v1h12V7h2V6h1v2h-2v1H4V8H2zM0 9h1v1h2v1h16v-1h2V9h1v2h-2v1H2v-1H0z"/>
+        <path fill="var(--snow-mid)" d="M5 3h3V2h2v1h-1v1H5zM12 2h1v1h3v1h-4zM5 6h4v1H5zM13 6h4v1h-4zM3 9h6v1H3zM10 9h3v1h-3zM15 9h4v1h-4z"/>
+        <path fill="var(--snow)" d="M6 6h2v2H6zM14 6h1v2h-1zM4 9h2v2H4zM8 9h1v1H8zM11 9h1v2h-1zM16 9h1v2h-1z"/>
+        <path fill="var(--gold)" d="M10 1h2v1h-2zM9 5h4v2H9zM8 10h2v1H8zM13 10h2v1h-2z"/>
+        <path fill="#324e76" d="M10 5h2v2h-2z"/>
+        <g class="bj-night-light" clip-path="url(#bj-pavilion-face)">
+          <use href="#bj-spot" transform="translate(5.5 16) skewX(-23) scale(1 1.04)"/>
+          <use href="#bj-spot" transform="translate(16.5 16) skewX(22) scale(.96 .92)"/>
+        </g>
+      </g>
+      <g transform="translate(1.5 -2) scale(.5)">
         <path fill="var(--bark)" d="M73 39v-7h-1v-2h-2v-2h1v1h2v1h1v-4h1v3h1v2h-1v8zM68 27h2v1h-2z
           M75 29h1v-1h1v-1h2v1h-1v1h-1v1h-2zM75 31h3v-1h2v1h-1v1h-4z"/>
         <path fill="var(--twigs)" d="M66 26h2v1h-2zM68 25h1v2h-1zM70 26h1v2h-1zM72 24h1v1h1v2h-1v-1h-1z
           M74 24h1v2h-1zM75 23h1v1h-1zM77 25h1v2h-1zM79 26h1v1h-1zM80 28h1v2h-1zM81 28h1v1h-1z"/>
         <path fill="var(--snow-mid)" d="M69 26h1v1h-1zM76 30h2v1h-2z"/>
       </g>
-      <g transform="scale(.5)">
+      <g transform="translate(1 -2) scale(.5)">
         <path fill="var(--bark)" d="M120 34v-3h-1v-1h-1v-2h1v1h1v1h1v-3h1v3h2v1h-2v1h-1v2z"/>
         <path fill="var(--twigs)" d="M117 27h1v1h-1zM119 26h1v1h1v1h-1v-1h-1zM121 25h1v2h-1zM122 27h1v-1h1v2h-2zM124 29h1v1h-1z"/>
         <path fill="var(--snow-mid)" d="M122 29h2v1h-2z"/>
@@ -498,7 +595,6 @@
     </g>
 
     <g id="bj-trees">
-      <use href="#bj-cypress" x="15" y="17"/>
       <use href="#bj-cypress" x="42" y="18"/>
       <use href="#bj-cypress" x="53" y="18"/>
       <use href="#bj-cypress" x="98" y="13"/>
@@ -507,52 +603,108 @@
     </g>
 
     <g id="bj-hutong">
-      <use href="#bj-house" x="7" y="23"/>
+      <!-- A low return wall overlaps the bank without covering the bridge. -->
+      <g transform="scale(.5)">
+        <path fill="var(--brick)" d="M29 54h3v-3h3v-3h4v-2h7v15H29z"/>
+        <path fill="var(--arch)" d="M27 55h3v-3h4v-2h3v-2h4v1h-3v2h-3v2h-4v3h-4zM36 55h3v1h-3z"/>
+        <path fill="var(--tile)" d="M26 53h4v-3h4v-2h3v-2h5v2h-4v2h-3v2h-4v3h-5z"/>
+        <path fill="var(--snow-mid)" d="M26 52h4v-3h4v-2h3v-2h5v2h-4v2h-3v2h-4v2h-5z"/>
+        <path fill="var(--snow)" d="M30 49h4v-2h3v-2h3v1h-2v2h-3v1h-3v1h-2z"/>
+      </g>
       <use href="#bj-house" x="36" y="21"/>
-      <path fill="var(--brick)" d="M20 23h22v8H20z"/>
-      <path fill="var(--door)" d="M25 22h12v9H25z"/>
-      <path fill="var(--red)" d="M27 23h3v8h-3zM31 23h3v8h-3z"/>
-      <path fill="var(--tile)" d="M19 23h24v1H19zM21 19h1v1h18v-1h1v3H21z"/>
-      <use href="#bj-grey-roof" transform="translate(21 17) scale(.5)"/>
+      <!-- A snow-capped end wall turns toward the moat in front of the bank. -->
+      <g transform="translate(36 21) scale(.5)">
+        <path fill="var(--arch)" d="M36 7h2v2h3v2h3v2h4v2h4v5H36z"/>
+        <path fill="var(--brick)" d="M36 10h2v2h3v2h3v2h3v3H36z"/>
+        <path fill="var(--tile)" d="M35 8h4v2h3v2h3v2h-4v-2h-3v-2h-3z"/>
+        <path fill="var(--snow-mid)" d="M36 8h4v1h2v2h3v2h4v1h-5v-2h-3v-2h-3V9h-2z"/>
+        <path fill="var(--snow)" d="M37 8h3v1h2v1h-3V9h-2zM43 11h2v1h-2z"/>
+        <path fill="var(--frost)" d="M10 13h10v-1h8v1h10v1h6v2H10z"/>
+        <path fill="var(--snow)" d="M14 13h8v-1h3v1h6v1H14zM36 14h5v1h-5z"/>
+      </g>
       <g transform="translate(21 17) scale(.5)">
+        <path fill="var(--brick)" d="M-2 12h44v15H-2z"/>
+        <path fill="var(--door)" d="M8 11h24v16H8z"/>
+        <path fill="var(--red)" d="M11 14h8v13h-8zM21 14h8v13h-8z"/>
+        <path fill="var(--tile)" d="M-4 12h48v1H-4zM0 4h2v2h36V4h2v6H0z"/>
+        <path fill="var(--shadow)" d="M7 10h26v2H7zM8 12h24v1H8z"/>
+        <path fill="var(--stone)" d="M-1 16h4v1h-4zM4 19h3v1H4zM34 17h4v1h-4zM39 20h3v1h-3z"/>
+        <use href="#bj-grey-roof"/>
         <path fill="var(--tile)" d="M0 3h1v2h2v2H0zM37 5h2V3h1v4h-3zM5 0h1v2H5zM34 0h1v2h-1z"/>
         <path fill="var(--snow)" d="M0 3h1v1H0zM2 4h3v1H2zM21 0h4v1h-4zM36 4h2v1h-2z"/>
         <path fill="var(--edge)" d="M3 8h34v1H3z"/>
+        <path fill="var(--lantern)" d="M4 10h4v5H4zM32 10h4v5h-4z"/>
+        <path fill="var(--gold)" d="M4 10h4v1H4zM32 10h4v1h-4zM18 9h4v1h-4zM16 18h2v1h-2zM22 18h2v1h-2z"/>
+        <path fill="var(--door)" d="M5 15h2v1H5zM33 15h2v1h-2z"/>
       </g>
-      <path fill="var(--lantern)" d="M23 22h2v3h-2zM37 22h2v3h-2z"/>
-      <path fill="var(--gold)" d="M23 22h2v1h-2zM37 22h2v1h-2zM30 21h2v1h-2z"/>
     </g>
 
-    <g id="bj-palace">
-      <!-- The vermilion palace wall and gilded, interlocking roof ridges. -->
-      <path fill="var(--wall)" d="M54 24h9v-1h4v-1h31v1h4v1h3v4H54z"/>
-      <path fill="var(--door)" d="M83 23h15v1h4v1h3v3H83zM56 25h10v1H56zM73 25h2v1h-2zM78 24h2v1h-2z"/>
-      <path fill="var(--stone)" d="M52 27h55v4H52zM57 23h6v-1h4v-1h31v1h4v1h4v1h-4v-1h-4v-1H67v1h-4v1h-6z"/>
-      <path fill="var(--tiles)" d="M53 23h7v1h-7zM101 23h6v1h-6z"/>
-      <path fill="var(--door)" d="M74 8h17v4h3v4h2v6H69v-6h2v-4h3z"/>
-      <path fill="var(--red)" d="M69 18h2v4h-2zM73 18h2v4h-2zM90 18h2v4h-2zM94 18h2v4h-2z"/>
-      <g transform="translate(62.5 0) scale(.5)">
-        <use href="#bj-wing"/>
-        <use href="#bj-wing" transform="translate(80 0) scale(-1 1)"/>
-      </g>
-      <path fill="var(--beam)" d="M76 9h13v4h-2v3h-9v-3h-2z"/>
-      <path fill="var(--red)" d="M76 10h2v3h-2zM80 10h1v3h-1zM84 10h1v3h-1zM87 10h2v3h-2z"/>
-      <g transform="translate(68.5 0) scale(.5)">
-        <use href="#bj-hip"/>
-        <use href="#bj-hip" transform="translate(56 0) scale(-1 1)"/>
-        <path fill="var(--gold)" d="M27 0h2v1h1v2h-1v1h-2V3h-1V1h1zM25 4h6v1h-6z"/>
-        <path fill="var(--snow-light)" d="M27 1h1v2h-1zM13 9h1v2h-1zM17 13h2v1h-2zM21 12h1v2h-1zM34 13h1v2h-1z"/>
-        <path fill="var(--snow)" d="M14 4h8v1h-8zM31 4h4v1h-4zM8 13h2v1H8zM11 14h3v1h-3zM22 14h2v1h-2zM32 13h2v1h-2z"/>
-        <path fill="var(--tiles)" d="M37 14h3v1h-3zM41 13h1v2h-1zM45 13h2v1h-2zM39 4h3v1h-3z"/>
-      </g>
-      <use href="#bj-front-roof" transform="translate(70.5 11.5) scale(.5)"/>
-      <path fill="var(--shadow)" d="M74 17h17v1H74zM76 18h13v4H76z"/>
-      <path fill="var(--beam)" d="M76 18h13v1H76z"/>
-      <path fill="var(--red)" d="M76 19h1v3h-1zM79 19h1v3h-1zM85 19h1v3h-1zM88 19h1v3h-1z"/>
-      <path fill="var(--window)" d="M71 20h2v1h-2zM77 19h2v2h-2zM81 19h3v3h-3zM86 19h2v2h-2zM92 20h2v1h-2z"/>
-      <path fill="var(--stone)" d="M67 22h31v1H67zM70 21h1v1h-1zM74 21h1v1h-1zM78 21h1v1h-1zM86 21h1v1h-1zM90 21h1v1h-1zM94 21h1v1h-1z"/>
-      <path fill="var(--door)" d="M82 19h.5v3H82zM76 20h13v.5H76z"/>
-      <path fill="var(--snow-mid)" d="M58 23h5v.5h-5zM66 22h7v.5h-7zM90 22h4v.5h-4zM98 22h3v.5h-3z"/>
+    <!-- One side of the corner. Both the receding roof and waterline step
+         up in whole pixels, leaving the posts and snow channels upright. -->
+    <g id="bj-bastion">
+      <path fill="var(--masonry)" d="M0 28h23v-1h14v-1h9v11H35v2H24v2H12v2H0z"/>
+      <path fill="var(--stone)" d="M0 28h22v-1h15v-1h9v2h-9v1H22v1H0zM33 31h5v1h-5zM40 29h4v1h-4zM36 34h6v1h-6z"/>
+      <path fill="var(--snow-mid)" d="M0 27h3v1H0zM7 27h3v1H7zM14 27h3v1h-3zM23 26h3v1h-3zM30 26h3v1h-3zM37 25h3v1h-3zM44 25h2v1h-2z"/>
+      <path fill="var(--shadow)" d="M0 40h12v-2h12v-2h12v-1h10v2h-6v1h-5v1h-5v1h-5v1h-5v1h-5v1h-5v1H5v1H0z"/>
+      <path fill="var(--arch)" d="M0 40h10v-1h10v-2h10v-2h10v-1h6v2h-6v1h-5v1h-5v1h-5v1h-5v1h-5v1h-5v1H5v1H0z"/>
+      <path fill="var(--stone)" d="M0 42h5v-1h5v-1h5v-1h5v-1h5v-1h5v-1h5v-1h5v-1h6v1h-6v1h-5v1h-5v1h-5v1h-5v1h-5v1h-5v1H5v1H0z"/>
+      <!-- Portico in shadow, with reflected light on the base of each post. -->
+      <path fill="var(--lattice)" d="M0 34h15v-1h10v-2h5v6h-5v1h-5v1h-5v1h-5v1H5v1H0z"/>
+      <path id="bj-gallery-base" fill="var(--red)" d="M0 40h5v-1h5v-1h5v-1h5v-1h5v-1h5v2h-5v1h-5v1h-5v1h-5v1H5v1H0z"/>
+      <path id="bj-gallery-posts" fill="var(--red)" d="M0 36h1v6H0zM5 36h1v5H5zM10 35h1v5h-1zM15 34h1v5h-1zM20 33h1v5h-1zM25 32h1v5h-1zM29 32h1v5h-1z"/>
+      <path fill="var(--lit-wood)" d="M0 38h1v4H0zM5 38h1v3H5zM10 37h1v3h-1zM15 36h1v3h-1zM20 35h1v3h-1zM25 34h1v3h-1z"/>
+      <path fill="var(--shadow)" d="M0 29h21v-1h3v1h2v1h2v1h4v2h-7v1h-5v1h-6v1H7v1H0z"/>
+      <rect class="bj-flood" clip-path="url(#bj-gallery-face)" y="32" width="30" height="10"/>
+      <!-- Gray tile rolls carry narrow, separated bands of snow. -->
+      <path fill="var(--tile)" d="M0 28h13v-1h9v1h2v1h2v1h2v1h4v1h-7v1h-5v1h-6v1H7v1H0z"/>
+      <path fill="var(--edge)" d="M0 28h13v-1h9v1h-9v1H0zM1 35h6v-1h7v-1h6v-1h5v-1h5v1h-5v1h-5v1h-6v1H7v1H1z"/>
+      <path fill="var(--snow-mid)" d="M1 29h12v-1h8v1h2v1h2v1h-5v1h-6v1H7v1H1z"/>
+      <path fill="var(--frost)" d="M3 30h1v4H3zM7 30h1v3H7zM11 30h1v3h-1zM15 29h1v3h-1zM19 29h1v3h-1z"/>
+      <path fill="var(--snow)" d="M1 30h2v4H1zM5 29h2v4H5zM9 30h2v2H9zM13 29h2v3h-2zM17 28h2v3h-2zM21 29h2v1h-2zM26 30h2v1h-2z"/>
+      <path fill="var(--tile)" d="M0 28h1v8H0zM4 32h1v2H4zM8 31h1v2H8zM16 30h1v2h-1zM22 28h2v1h2v1h-3v-1h-1z"/>
     </g>
+    <g id="bj-moat">
+      <path fill="var(--water)" d="M-49 33H66v26H-69V48h9v-6h11z"/>
+      <path fill="var(--deep)" opacity=".68" d="M-65 55v-8h6v-5h5v-3h9v-2h6v5h-5v2h-4v3h-4v3h-4v3h-3v2z"/>
+      <!-- Mirror the angled stone base. Muted, offset steps break up the
+           inverted eaves and two patches of reflected exterior light. -->
+      <path fill="var(--deep)" opacity=".52" d="M-45 36h90v2h-8v1h-4v2h-7v1h-5v2h-4v1h-6v2H6v1H-5v-1h-7v-1h-4v-2h-4v-1h-6v-2h-7v-1h-4v-1h-8z"/>
+      <path fill="var(--deep)" opacity=".63" d="M-18 46h6v1h5v1h11v-2h6v-1h5v1h4v1h-4v2H9v1H7v2H4v1H1v-1h-4v-2h-7v-1h-4v-1h-4zM-5 52h3v1h3v1h-4v-1h-2z"/>
+      <path fill="var(--moat-light)" opacity=".48" d="M-14 46h4v1h3v1h-4v-1h-3zM-4 47h4v1h3v1h-6v-1h-1zM7 47h3v-1h4v1h-2v1H7zM-7 50h4v1h3v1h-5v-1h-2zM5 50h3v1H6v1H3v-1h2z"/>
+    </g>
+    <g id="bj-moat-pine">
+      <path fill="var(--shade)" d="M0 16v-4h1v-2h1V6h1V3h1V0h2v3h1v3h1v3h1v3h2v4z"/>
+      <path fill="var(--cypress)" d="M0 14v-2h1V9h2V5h1V2h1v5H4v2h2v3H4v2z"/>
+      <path fill="var(--leaves)" d="M2 9h3v1H2zM6 12h3v1H6z"/>
+      <path fill="var(--snow-mid)" d="M4 2h2v1H4zM3 6h2v1H3zM1 10h3v1H1zM6 11h2v1H6z"/>
+    </g>
+    <g id="bj-palace" transform="translate(84 0) scale(.5)">
+      <use href="#bj-moat"/>
+      <use href="#bj-turret-half" transform="scale(-1 1)"/>
+      <use href="#bj-bastion" transform="scale(-1 1)"/>
+      <g style="--red:var(--wall-shade); --lit-wood:var(--red); --flood-strength:.84; --masonry:var(--stone-shade); --snow:var(--snow-blue); --snow-mid:var(--snow-dim); --gold:var(--tile-shade)">
+        <use href="#bj-turret-half"/>
+        <use href="#bj-bastion"/>
+        <path fill="var(--masonry)" d="M42 27h24v9H42z"/>
+        <path fill="var(--stone)" d="M42 27h5v-1h2v1h3v-1h2v1h12v1H42zM42 35h9v-1h15v1H52v1H42z"/>
+        <path fill="var(--shadow)" d="M42 36h10v-1h14v2H42z"/>
+      </g>
+      <path fill="var(--gold)" d="M-1 -2h2v1h1v2H1v1h-2V1h-1v-2h1zM-1 7h2v2h-2zM-1 13h2v2h-2zM-1 17h2v2h-2z"/>
+      <path fill="var(--ridge-cap)" d="M-1 2h2v1h-2zM-1 5h2v2h-2zM-1 9h2v1h-2zM-1 14h2v1h-2zM-1 18h2v1h-2z"/>
+      <path fill="var(--snow-light)" d="M-1 -1h1v2h-1zM-6 7h1v2h-1zM-9 14h2v1h-2zM-7 18h2v1h-2z"/>
+      <path fill="var(--lit-wood)" d="M-1 23h2v4h-2zM-1 37h2v5h-2z"/>
+      <path fill="var(--tile)" d="M-1 42h2v2h-2z"/>
+      <path fill="var(--snow)" d="M-12 9h2v1h-2zM-19 14h1v1h-1zM-14 18h1v2h-1zM4 17h2v1H4zM-1 28h2v1h-2z"/>
+      <use href="#bj-moat-pine" x="-45" y="25"/>
+      <use href="#bj-moat-pine" x="-51" y="28"/>
+      <use href="#bj-moat-pine" x="37" y="23"/>
+      <use href="#bj-moat-pine" x="46" y="24"/>
+      <!-- The revetment runs behind the house at either parallax extreme. -->
+      <path fill="var(--arch)" d="M-72 60V43h13v-3h7v-2h6v-1h6v4h-5v2h-4v3h-4v3h-4v3h-4v3h-3v5zM35 39h6v-2h12v1h5v2H35z"/>
+      <path fill="var(--stone)" d="M-66 49v-4h7v-2h6v-2h6v1h-4v3h-4v2h-4v2zM-60 50h3v1h-3z"/>
+      <path fill="var(--frost)" d="M-65 47v-2h6v-3h5v-2h4v-2h6v2h-4v2h-5v2h-5v2h-4v1zM37 38h7v1h-7zM50 38h6v1h-6z"/>
+      <path fill="var(--snow)" d="M-62 44h4v-2h4v-2h4v-1h4v1h-3v1h-4v2h-4v2h-5zM-46 38h4v1h-4zM44 37h3v1h-3z"/>
+    </g>
+    <path id="bj-moat-glints" transform="translate(84 0) scale(.5)" fill="var(--ripple)" fill-opacity=".58" d="M-41 45h3v1h4v-1h3v1h-2v1h-6v-1h-2zM-28 51h3v-1h4v1h-3v1h-4zM-13 48h3v1h4v1h-5v-1h-2zM1 49h4v-1h3v1H6v1H1zM21 48h4v-1h3v1h-2v1h-5zM36 44h3v1h5v-1h2v1h-1v1h-7v-1h-2z"/>
   </defs>
 </svg>
