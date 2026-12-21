@@ -378,11 +378,13 @@ html[lang=en] .profile-description { font: 19px/1.55 var(--serif); text-wrap: pr
   position: relative; display: flex; justify-content: flex-end;
   flex: 1 0 154px; min-width: 0;
   margin-left: auto; margin-top: -16px;
+  /* Let snow drift over the full bike lane, stopping short of the award text. */
+  clip-path: inset(-10% 0 0);
   pointer-events: none; user-select: none;
 }
 .beijing {
   width: 100%; max-width: 308px; aspect-ratio: 11 / 2; height: auto;
-  overflow: visible; clip-path: inset(-10% 0 0);
+  overflow: visible;
 }
 .cycle-lane {
   position: absolute; inset: 0; overflow: hidden; container-type: inline-size;
