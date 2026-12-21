@@ -122,10 +122,10 @@
   </svg>
 
   <!-- Pine-green work jacket, corduroy collar and square chest patch. -->
-  <path fill="#112c25" d="M9 8h2V6h3V5h3V4h6v1h1v2h1v1h2v1h2v2h-5v-1h-5v1h-4v1h-4v-1h-1V9H9z"/>
-  <path fill="#204c39" d="M10 8h2V6h3V5h6v1h2v2h1v1h-5v1h-4v1h-4V9h-1z"/>
-  <path fill="#537c60" d="M10 7h2V6h2V5h3V4h4v1h-3v1h-3v1h-3v1h-2z"/>
-  <path fill="#34624c" d="M12 8h1v2h-1zM14 8h2V7h1v1h-1v1h-2zM20 6h3v1h1v1h2v1h2v1h-4V9h-2V8h-1V7h-1z"/>
+  <path fill="#0b2119" d="M9 8h2V6h3V5h3V4h6v1h1v2h1v1h2v1h2v2h-5v-1h-5v1h-4v1h-4v-1h-1V9H9z"/>
+  <path fill="#123626" d="M10 8h2V6h3V5h6v1h2v2h1v1h-5v1h-4v1h-4V9h-1z"/>
+  <path fill="#41674f" d="M10 7h2V6h2V5h3V4h4v1h-3v1h-3v1h-3v1h-2z"/>
+  <path fill="#224b35" d="M12 8h1v2h-1zM14 8h2V7h1v1h-1v1h-2zM20 6h3v1h1v1h2v1h2v1h-4V9h-2V8h-1V7h-1z"/>
   <path fill="#a5774a" d="M20 3h2v1h1v1h1v1h-3V5h-2V4h1z"/>
   <path fill="#60432c" d="M20 4h2v1h1v1h-2V5h-1z"/>
   <path fill="#efdfbd" d="M18 7h2v2h-2z"/>
