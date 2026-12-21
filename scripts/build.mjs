@@ -188,6 +188,11 @@ index = index.replace(/(<a class="project-stars" data-repo="([^"]+)"[^>]*aria-la
 });
 index = index.replace(/(<span id="project-stats-date"[^>]*>)[^<]*/, `$1GitHub 数据更新于 ${githubTime} (UTC+8)。`);
 index = index.replace('src="script.js"', `src="script.js?v=${moduleVersion}"`);
+// Inline the scene so both illustrations inherit the page theme and motion preferences.
+for (const name of ['beijing', 'cyclist']) {
+  const illustration = await readFile(path.join(output, 'assets/brand', name + '.svg'), 'utf8');
+  index = index.replace(new RegExp(`<img class="${name}" [^>]+>`), () => illustration.trim());
+}
 index = index.replace('href="assets/simulator/source.zip"', `href="${await versionAsset('assets/simulator/source.zip')}"`);
 index = index.replace('src="assets/simulator/astra-core-artwork.svg"', `src="${await versionAsset('assets/simulator/astra-core-artwork.svg')}"`);
 index = index.replace('src="assets/simulator/astra-core-back.svg"', `src="${await versionAsset('assets/simulator/astra-core-back.svg')}"`);

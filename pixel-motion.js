@@ -170,8 +170,111 @@ function animate(element, { glyphs, at }, copied, finish) {
   return () => { cancelAnimationFrame(frame); canvas.remove(); };
 }
 
+// In the 112 x 28 landscape, foreground layers follow the pointer. The sky counters them.
+const travel = {
+  sky: [-2.5, -1], clouds: [-.5, -.5], swifts: [-1.5, -1],
+  jingshan: [1.5, .5], trees: [3, 1], palace: [4.5, 1], hutong: [7, 1.5]
+};
+
+function initLandscape(scene, quiet) {
+  if (!scene) return;
+  const mouse = matchMedia('(any-hover: hover) and (any-pointer: fine)');
+  const layers = [...scene.querySelectorAll('[data-plane]')].map(node => ({
+    node, range: travel[node.dataset.plane], dx: 0, dy: 0
+  }));
+  let x = 0, y = 0, targetX = 0, targetY = 0, frame = 0, last = 0, pointer;
+  let visible = true, pixel = .5;
+
+  function render(time) {
+    frame = 0;
+    if (pointer) {
+      const box = scene.getBoundingClientRect();
+      if (!box.width || !box.height) { reset(); return; }
+      pixel = scene.viewBox.baseVal.width / (box.width * devicePixelRatio);
+      // Full travel at the edges. Fade the response outside the art, including over nearby links.
+      const u = (pointer.clientX - box.left) / box.width * 2 - 1;
+      const v = (pointer.clientY - box.top) / box.height * 2 - 1;
+      const weight = Math.max(0, 1 - Math.hypot(Math.max(0, Math.abs(u) - 1) / 2, Math.max(0, Math.abs(v) - 1) / 4));
+      targetX = Math.max(-1, Math.min(1, u)) * weight;
+      targetY = Math.max(-1, Math.min(1, v)) * weight;
+      pointer = null;
+    }
+    const elapsed = last ? Math.min(50, time - last) : 16;
+    const ease = 1 - Math.exp(-elapsed / (targetX || targetY ? 85 : 135));
+    x += (targetX - x) * ease;
+    y += (targetY - y) * ease;
+    const settled = Math.abs(x - targetX) + Math.abs(y - targetY) < .005;
+    if (settled) { x = targetX; y = targetY; }
+
+    // Snap to device pixels, including at fractional layout widths.
+    for (const layer of layers) {
+      const dx = Math.round(layer.range[0] * x / pixel) * pixel;
+      const dy = Math.round(layer.range[1] * y / pixel) * pixel;
+      if (dx === layer.dx && dy === layer.dy) continue;
+      layer.dx = dx; layer.dy = dy;
+      layer.node.setAttribute('transform', `translate(${dx} ${dy})`);
+    }
+    last = settled ? 0 : time;
+    if (!settled) frame = requestAnimationFrame(render);
+  }
+
+  function reset() {
+    pointer = null;
+    targetX = targetY = 0;
+    if (!x && !y && !frame) return;
+    if (!visible || quiet.matches || !mouse.matches || document.hidden) x = y = 0;
+    if (!frame) frame = requestAnimationFrame(render);
+  }
+  function move(event) {
+    if (event.pointerType !== 'mouse' || event.buttons) return reset();
+    pointer = event;
+    if (!frame) frame = requestAnimationFrame(render);
+  }
+  function sync() {
+    if (visible && mouse.matches && !quiet.matches && !document.hidden) {
+      document.addEventListener('pointermove', move, { passive: true });
+    } else {
+      document.removeEventListener('pointermove', move);
+      reset();
+    }
+  }
+  mouse.addEventListener('change', sync);
+  quiet.addEventListener('change', sync);
+  document.addEventListener('visibilitychange', sync);
+  document.addEventListener('pointerleave', reset);
+  window.addEventListener('blur', reset);
+  window.addEventListener('resize', reset);
+  window.addEventListener('scroll', reset, { passive: true });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(entries => {
+      visible = entries.at(-1).isIntersecting;
+      sync();
+    }).observe(scene);
+  }
+  sync();
+}
+
+function initCyclist(rider) {
+  if (!rider || !('ResizeObserver' in window)) return;
+  // Start two widths offstage so the headlight enters first. The last 8% is a pause.
+  new ResizeObserver(([entry]) => {
+    const width = rider.clientWidth;
+    if (!width) return;
+    const distance = Math.round(entry.contentRect.width + 2 * width);
+    const lap = Math.max(5.8, distance / 48);
+    const circumference = Math.PI * 15 * width / 37;
+    // WebKit can retain the old container width in keyframes after an orientation change.
+    rider.style.setProperty('--lane-width', entry.contentRect.width + 'px');
+    rider.style.setProperty('--travel-pixels', distance);
+    rider.style.setProperty('--lap', lap + 's');
+    rider.style.setProperty('--roll', circumference * lap * .92 / distance + 's');
+  }).observe(rider.parentElement);
+}
+
 export function initPixelMotion(name, email) {
   const quiet = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active), print');
+  initLandscape(document.querySelector('svg.beijing'), quiet);
+  initCyclist(document.querySelector('svg.cyclist'));
   const active = new Map();
   function stop(element) {
     active.get(element)?.();
