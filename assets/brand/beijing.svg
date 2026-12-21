@@ -13,7 +13,7 @@
       --window: #694f40; --lantern: #e25629;
       --water: #87afc5; --deep: #507792; --ripple: #d5edf2; --reflection: #ffcf7a;
       --marble: #bfbdba; --rail: #f4faff; --arch: #778898; --underpass: #3f5868;
-      --willow: #667b85; --buds: #a0b6c1; --branch: #675956;
+      --branch: #524646; --shoot: #897669;
       --hull: #844329; --canopy: #ad5030; --cabin: #f5b955;
     }
     .beijing .day { display: var(--bj-day, inline); }
@@ -29,7 +29,7 @@
       --window: #ffbf68; --lantern: #ff8a43;
       --water: #354e6c; --deep: #1e304b; --ripple: #8eb7cd; --reflection: #ffdb91;
       --marble: #857d7c; --rail: #c6d8e8; --arch: #535568; --underpass: #202938;
-      --willow: #475568; --buds: #718ba4; --branch: #51464a;
+      --branch: #584c4f; --shoot: #a18d83;
       --hull: #402c2a; --canopy: #873c2d; --cabin: #ffdb85;
     }
 
@@ -72,7 +72,7 @@
       }
       .beijing .ripples { animation: bj-ripple 3.6s steps(2) infinite alternate; }
       .beijing .glints { animation: bj-ripple 2.7s steps(2) -1.8s infinite alternate-reverse; }
-      .beijing .fronds { animation: bj-sway 5s steps(1) infinite; }
+      .beijing .willow-tips { animation: bj-sway 5s steps(1) infinite; }
       .beijing .flurry { animation: bj-fall 7.3s steps(32) -4s infinite; }
       .beijing .flurry.close { animation-duration: 4.1s; animation-delay: -1s; }
       .beijing .wind { animation: bj-wind 4.6s steps(5) infinite alternate; }
@@ -111,8 +111,9 @@
       to { transform: translateX(1px); opacity: 1; }
     }
     @keyframes bj-sway {
-      0%, 62%, 100% { transform: translateX(0); }
-      28%, 78% { transform: translateX(1px); }
+      0%, 54%, 94%, 100% { transform: translateX(0); }
+      28% { transform: translateX(1px); }
+      78% { transform: translateX(-1px); }
     }
     @keyframes bj-drift {
       from { transform: translateX(-3px); }
@@ -201,7 +202,10 @@
     <g transform="translate(-42 0)">
       <use href="#bj-shichahai"/>
       <use data-plane="bridge" href="#bj-yinding"/>
-      <use data-plane="willow" href="#bj-willow"/>
+      <g data-plane="willow">
+        <use href="#bj-willow"/>
+        <g transform="scale(.5)"><use class="willow-tips" href="#bj-willow-tips"/></g>
+      </g>
       <use class="ripples" href="#bj-ripples"/>
       <g data-plane="boat"><use class="scull" href="#bj-boat"/></g>
     </g>
@@ -241,7 +245,10 @@
     <g transform="translate(-42 0)">
       <use href="#bj-shichahai"/>
       <use data-plane="bridge" href="#bj-yinding"/>
-      <use data-plane="willow" href="#bj-willow"/>
+      <g data-plane="willow">
+        <use href="#bj-willow"/>
+        <g transform="scale(.5)"><use class="willow-tips" href="#bj-willow-tips"/></g>
+      </g>
       <use class="ripples" href="#bj-ripples"/>
       <g data-plane="boat"><use class="scull" href="#bj-boat"/></g>
     </g>
@@ -321,21 +328,30 @@
       <path fill="var(--ripple)" d="M29 23h3v1h-3zM45 23h2v1h-2z"/>
       <path class="glints" fill="var(--reflection)" d="M37 20h4v1h-4zM36 22h6v1h-6zM38 23h2v1h-2zM37 24h4v1h-4zM35 26h5v1h-5z"/>
     </g>
+    <!-- Bare lakeside willow. Snow rests on the upper faces of the bent limbs. -->
     <g id="bj-willow">
-      <path fill="var(--branch)" d="M9 22v-3h1v-4h1v-4H9v-1h4v3h1v-2h2v-1h2v2h-2v2h-2v2h-1v4h1v2z"/>
-      <path fill="var(--shade)" d="M5 13v-3h2V8h2V6h4V5h4v1h3v2h2v2h2v4h-2v-2h-3v-1h-4v1h-3v-1H9v2z"/>
-      <path fill="var(--willow)" d="M4 13v-3h2V8h2V7h3V5h6v1h2v2h3v1h2v2h1v3h-2v-2h-2v-2h-3V9h-3v1h-3v2h-2v-2H8v2H6v1z"/>
-      <path fill="var(--buds)" d="M5 10h1V8h2V7h3V5h2V4h4v1h2v1h-4v1h-3v1H9v1H7v2H5zM16 7h4v1h2v1h-3V8h-3z"/>
-      <path fill="var(--snow-mid)" d="M6 8h2V7h3V6h2V5h6v1h-4v1h-4v1H9v1H6zM20 8h2v1h-2z"/>
-      <path fill="var(--snow)" d="M9 7h2V6h2V5h3v1h-1v1h-3v1H9zM18 6h2v1h-2z"/>
-      <g class="fronds">
-        <path fill="var(--willow)" d="M4 12h1v5H4v2H3v-4h1zM7 11h2v3H8v5H7zM10 10h1v5h-1zM15 9h1v4h-1zM18 9h1v5h-1v3h-1v-5h1zM21 11h1v5h-1zM24 13h1v2h-1z"/>
-        <path fill="var(--buds)" d="M3 13h1v3H3zM6 11h1v5H6zM9 9h1v3H9zM14 9h1v3h-1zM19 10h1v3h-1zM22 11h1v3h-1z"/>
+      <g transform="scale(.5)">
+        <path fill="var(--branch)" d="M16 44v-2h2v-3h1v-5h1v-5h1v-5h-2v-3h-2v-3h2v2h2v2h2v-5h2v7h2v3h2v2h-2v3h-2v6h1v3h3v3z
+          M24 25v-5h2v-2h1v-4h2v5h-1v2h-1v4zM26 27h3v-2h2v-2h2v-3h2v4h-1v2h-2v2h-3v2h-3z"/>
+        <path fill="var(--bark)" d="M18 42v-2h2v-6h1v-5h1v-5h2v6h-1v3h-1v6h-1v3zM23 37h1v4h-1zM26 27h3v-1h2v1h-2v2h-3z
+          M9 18h3v-1h6v1h1v2h-2v-1h-5v1H9zM18 12h3v1h2v3h2v3h-2v-2h-2v-3h-3zM27 14h2v-2h2v-2h2v3h-2v2h-2v2h-2z
+          M33 22v-4h2v-2h1v3h3v-1h5v2h-4v1h-4v1z"/>
+        <path fill="var(--shoot)" d="M5 21h2v-2h3v1H8v2H5zM10 15h2v2h2v1h-3v-1h-1zM14 18h3v2h-3z
+          M10 15v-1h2v-2h3v-1h4v2h-6v2zM16 10h2V9h3v1h-2v2h-2v2h-2v-2h1z
+          M21 13h2v-3h1V8h2v1h-1v2h-1v3h-3zM25 10h4v1h1v2h-1v-1h-1v-1h-3z
+          M30 10V8h2V7h3v1h-2v2zM32 10h2V9h4v1h2v2h-3v-1h-5zM32 16h3v-3h2v1h-1v3h-4z
+          M38 18v-3h1v-1h3v1h2v2h-2v-2h-2v1h-1v2zM43 19h3v1h2v2h-3v-2h-2zM36 20h3v2h-3z
+          M16 14h1v3h-1zM24 14h1v4h-1zM38 12h1v4h-1zM33 17h1v4h-1z"/>
+        <path fill="var(--frost)" d="M10 17h3v1h-3zM16 11h4v1h-4zM27 14h2v1h-2zM32 9h5v1h-5zM38 18h4v1h-4zM29 25h2v1h-2z"/>
+        <path fill="var(--snow)" d="M12 16h5v1h-5zM14 11h3v1h-3zM33 9h3v1h-3zM40 17h3v1h-3zM34 19h2v1h-2z"/>
+        <path fill="var(--arch)" d="M10 44v-3h3v-1h5v2h8v-1h4v1h4v2z"/>
+        <path fill="var(--snow-mid)" d="M10 41h3v-1h5v1h-2v1h-6zM25 41h5v1h-5zM30 42h3v1h-3z"/>
       </g>
-      <path fill="var(--willow)" d="M5 22v-2h3v-1h1v2h3v-1h3v1h2v1z"/>
-      <path fill="var(--snow)" d="M5 20h4v1H5zM12 20h3v1h-3z"/>
       <path fill="var(--deep)" d="M6 22h11v1h-6v1H8v-1H6z"/>
     </g>
+    <!-- Only the fine pendulous tips move in the wind. -->
+    <path id="bj-willow-tips" fill="var(--shoot)" d="M6 22h1v4H6v6H5v4H4v-5h1v-6h1zM10 20h1v8h-1v4H9v-6h1z
+      M15 20h1v5h-1v5h-1v4h-1v-5h1v-5h1zM37 22h1v5h-1v4h-1v-5h1zM42 20h1v3h1v7h-1v-6h-1zM46 22h1v5h-1v2h-1v-3h1z"/>
     <path id="bj-ripples" fill="var(--ripple)" d="M6 25h4v1H6zM14 23h3v1h-3zM26 25h4v1h-4zM33 24h2v1h-2zM43 26h4v1h-4zM50 24h3v1h-3z"/>
     <g id="bj-boat">
       <path fill="var(--deep)" d="M15 25h15v1H15z"/>
@@ -437,16 +453,18 @@
       <path fill="var(--leaves)" d="M33 22h5v-2h3v-1h4v-2h4v1h-2v1h-3v2h-2v2h-9zM51 18h2v-1h4v2h-3v1h-3zM58 20h2v-2h3v-1h2v2h2v1h2v2H58z"/>
       <path fill="var(--cypress)" d="M36 25h5v-2h4v-2h4v-1h4v2h2v-1h3v-1h2v1h3v-2h2v2h4v7H36z"/>
       <path fill="var(--snow-mid)" d="M34 19h2v1h-2zM41 16h4v1h-4zM50 15h5v1h-5zM56 18h3v1h-3z"/>
-      <!-- Uneven forks and fine bare twigs on the slopes flanking the pavilion. -->
+      <!-- Keep the bare crowns below the pavilion's lowest roof. -->
+      <g transform="translate(1.5 0) scale(.5)">
+        <path fill="var(--bark)" d="M73 39v-7h-1v-2h-2v-2h1v1h2v1h1v-4h1v3h1v2h-1v8zM68 27h2v1h-2z
+          M75 29h1v-1h1v-1h2v1h-1v1h-1v1h-2zM75 31h3v-1h2v1h-1v1h-4z"/>
+        <path fill="var(--twigs)" d="M66 26h2v1h-2zM68 25h1v2h-1zM70 26h1v2h-1zM72 24h1v1h1v2h-1v-1h-1z
+          M74 24h1v2h-1zM75 23h1v1h-1zM77 25h1v2h-1zM79 26h1v1h-1zM80 28h1v2h-1zM81 28h1v1h-1z"/>
+        <path fill="var(--snow-mid)" d="M69 26h1v1h-1zM76 30h2v1h-2z"/>
+      </g>
       <g transform="scale(.5)">
-        <path fill="var(--bark)" d="M73 39v-8h-1v-3h-2v-2h2v1h2v-2h1v-6h1v7h-1v3h2v1h-2v8h1v1z
-          M68 26v-1h-2v-1h3v1h2v2h-1v-1zM76 28h1v-2h1v-1h2v1h-1v2h-1v2h-2zM73 17h1v2h1v2h-1v-1h-1z
-          M120 34v-4h-2v-2h-1v-2h1v1h1v2h1v-4h1v-1h1v3h-1v3h1v-1h2v1h-1v1h-2v3z"/>
-        <path fill="var(--twigs)" d="M63 22h2v1h2v1h-3v-1h-1zM67 20h1v3h1v1h-2zM69 22h2v-1h1v2h-2v2h-1zM72 15h1v2h-1zM70 16h1v2h2v1h-3z
-          M75 16h1v3h-1zM76 15h1v1h-1zM77 13h1v2h-1zM75 21h2v-2h1v-1h1v2h-1v2h-3z
-          M79 22h1v3h-1zM80 24h2v-2h1v3h-3zM83 20h1v2h-1zM77 30h3v-1h2v1h-1v1h-4z
-          M117 24h1v2h-1zM119 22h1v2h1v1h-1v-1h-1zM121 20h1v3h-1zM122 23h1v-1h1v2h-2zM124 27h1v2h-1zM125 26h1v1h-1z"/>
-        <path fill="var(--snow-mid)" d="M65 23h2v1h-2zM69 25h2v1h-2zM78 29h2v1h-2zM122 28h2v1h-2z"/>
+        <path fill="var(--bark)" d="M120 34v-3h-1v-1h-1v-2h1v1h1v1h1v-3h1v3h2v1h-2v1h-1v2z"/>
+        <path fill="var(--twigs)" d="M117 27h1v1h-1zM119 26h1v1h1v1h-1v-1h-1zM121 25h1v2h-1zM122 27h1v-1h1v2h-2zM124 29h1v1h-1z"/>
+        <path fill="var(--snow-mid)" d="M122 29h2v1h-2z"/>
       </g>
     </g>
 
