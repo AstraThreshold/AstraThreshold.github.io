@@ -258,19 +258,42 @@ function initLandscape(scene, quiet) {
 
 function initCyclist(rider) {
   if (!rider || !('ResizeObserver' in window)) return;
-  // Start two widths offstage so the headlight enters first. The last 8% is a pause.
+  const lane = rider.parentElement;
   new ResizeObserver(([entry]) => {
     const width = rider.clientWidth;
-    if (!width) return;
-    const distance = Math.round(entry.contentRect.width + 2 * width);
+    if (!width || !entry.contentRect.width) return;
+    // Skip just the offscreen approach on the first lap. Later laps roll in headlight first.
+    const approach = 2 * width;
+    const distance = Math.round(entry.contentRect.width + approach);
     const lap = Math.max(5.8, distance / 48);
+    const secondsPerPixel = lap * .92 / distance;
     const circumference = Math.PI * 15 * width / 37;
     // WebKit can retain the old container width in keyframes after an orientation change.
     rider.style.setProperty('--lane-width', entry.contentRect.width + 'px');
     rider.style.setProperty('--travel-pixels', distance);
     rider.style.setProperty('--lap', lap + 's');
-    rider.style.setProperty('--roll', circumference * lap * .92 / distance + 's');
-  }).observe(rider.parentElement);
+    rider.style.setProperty('--ride-delay', -approach * secondsPerPixel + 's');
+    rider.style.setProperty('--roll', circumference * secondsPerPixel + 's');
+  }).observe(lane);
+
+  // Measure visibility after the page reveals its text and the award row has settled.
+  function watchLane() {
+    if (!('IntersectionObserver' in window)) {
+      rider.classList.add('is-riding');
+      return;
+    }
+    const start = new IntersectionObserver(entries => {
+      if (entries.at(-1).intersectionRatio < .75) return;
+      start.disconnect();
+      rider.classList.add('is-riding');
+    }, { threshold: .75 });
+    start.observe(lane);
+  }
+  if (document.documentElement.hasAttribute('data-fonts-loading')) {
+    document.addEventListener('site-fonts-ready', watchLane, { once: true });
+  } else {
+    watchLane();
+  }
 }
 
 export function initPixelMotion(name, email) {

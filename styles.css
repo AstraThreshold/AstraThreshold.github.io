@@ -371,14 +371,15 @@ html[lang=en] .profile-description { font: 19px/1.55 var(--serif); text-wrap: pr
 .affiliation-role { color: var(--muted); font-size: 14px; line-height: 1.65; }
 .entry-date { flex-shrink: 0; font: 12px/1.6 var(--mono); color: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .profile-horizon {
+  position: relative;
   display: flex; align-items: flex-end; flex-wrap: wrap; column-gap: 16px;
   container-type: inline-size;
 }
 .beijing-scene {
-  position: relative; display: flex; justify-content: flex-end;
+  display: flex; justify-content: flex-end;
   flex: 1 0 154px; min-width: 0;
-  margin-left: auto; margin-top: -16px;
-  /* Let snow drift over the full bike lane, stopping short of the award text. */
+  /* On a wrapped row the landscape shares the space reserved for the bike. */
+  margin-left: auto; margin-top: -32px;
   clip-path: inset(-10% 0 0);
   pointer-events: none; user-select: none;
 }
@@ -387,18 +388,20 @@ html[lang=en] .profile-description { font: 19px/1.55 var(--serif); text-wrap: pr
   overflow: visible;
 }
 .cycle-lane {
-  position: absolute; inset: 0; overflow: hidden; container-type: inline-size;
+  position: absolute; inset: auto 0 0; height: 32px;
+  overflow: hidden; container-type: inline-size;
+  pointer-events: none; user-select: none;
 }
 .cyclist {
   position: absolute; bottom: 0; left: 0;
-  width: 37px; height: auto; overflow: visible; transform: translateX(12cqw);
+  width: 37px; height: auto; overflow: visible;
 }
 @container (max-width: 320px) { .cyclist { width: 32px; } }
 @container (max-width: 200px) { .cyclist { width: 28px; } }
 @media (prefers-reduced-motion: no-preference) {
-  .cyclist {
-    --lap: 9.6s;
-    animation: bj-ride var(--lap) steps(var(--travel-pixels, 224)) calc(var(--lap) * -.32) infinite;
+  .cyclist:not(.is-riding) * { animation-play-state: paused; }
+  .cyclist.is-riding {
+    animation: bj-ride var(--lap) steps(var(--travel-pixels)) var(--ride-delay) infinite;
   }
 }
 @keyframes bj-ride {
@@ -407,7 +410,7 @@ html[lang=en] .profile-description { font: 19px/1.55 var(--serif); text-wrap: pr
 }
 .profile-honors {
   display: flex; align-items: center; gap: 12px;
-  width: fit-content; margin-block: 14px 24px; padding-left: 2px;
+  width: fit-content; margin-block: 12px 36px; padding-left: 2px;
   font-size: 14px; line-height: 1.8;
 }
 .profile-honors .icon { color: var(--accent); margin-right: 3px; }
@@ -700,7 +703,7 @@ html:has(.project-viewer[open]) { overflow: hidden; }
     .profile { padding-top: 30px; }
     .profile-description { margin-block: 14px 18px; }
     .profile-affiliations { gap: 10px; }
-    .profile-honors { margin-bottom: 18px; }
+    .profile-honors { margin-top: 10px; }
     .beijing { max-width: 264px; }
     .profile-stats { padding-block: 15px; }
     .portfolio-sections > #work { margin-top: 32px; }
@@ -806,7 +809,7 @@ html:has(.project-viewer[open]) { overflow: hidden; }
   .affiliation-row .entry-date { grid-column: 3; grid-row: 1; }
   .entry-date { font-size: 11px; }
   .profile-horizon { column-gap: 10px; }
-  .profile-honors { padding-left: 0; gap: 8px; margin-bottom: 20px; }
+  .profile-honors { padding-left: 0; gap: 8px; }
   .profile-stats { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px; gap: 8px; padding-block: 16px; }
   .stat-value strong { font-size: 20px; }
   .stat-value { font-size: 12px; gap: 6px; }

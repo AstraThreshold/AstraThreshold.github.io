@@ -11,7 +11,6 @@
       --shadow: #383f4c; --red: #bd5336; --door: #7a4035;
       --gold: #fbb750; --stone: #9fadb7;
       --wall-shade: #883b32; --tile-shade: #e29c45; --snow-blue: #ecf1f5; --snow-dim: #d1d7df;
-      --face-beam: var(--beam); --eave-shade: var(--shadow);
       --roof-snow: var(--snow); --roof-mid: var(--snow-mid); --roof-frost: var(--frost);
       --lattice: #40363a; --lit-wood: #c6633d; --moat-light: #dcad70;
       --masonry: #9b8f83; --stone-shade: #746e6d;
@@ -44,18 +43,18 @@
     }
     /* Ambient light on the tower. Keep the trees and the bank on the scene's snow palette. */
     .beijing .night [data-plane="palace"] {
-      --tiles: #65413b; --ridge-cap: #996242; --gold: #ba8853; --tile-shade: url(#bj-lit-gold);
-      --red: #7e4035; --lit-wood: #955239; --wall-shade: url(#bj-lit-timber); --beam: #424052;
-      --face-beam: var(--wall-shade); --eave-shade: url(#bj-lit-eave);
-      --snow-light: #b2b6bd; --roof-snow: #abbace; --roof-mid: #778ba6;
-      --snow-blue: url(#bj-lit-snow); --snow-dim: url(#bj-lit-drifts); --roof-frost: #536581;
+      --tiles: #65413b; --ridge-cap: #996242; --gold: url(#bj-lit-gold); --tile-shade: var(--gold);
+      --red: url(#bj-lit-timber); --lit-wood: var(--red); --wall-shade: var(--red);
+      --beam: var(--red); --shadow: url(#bj-lit-eave);
+      --snow-light: #b2b6bd; --roof-snow: url(#bj-lit-snow); --roof-mid: url(#bj-lit-drifts);
+      --snow-blue: var(--roof-snow); --snow-dim: var(--roof-mid); --roof-frost: #536581;
       --masonry: #634d49; --stone-shade: #534142; --stone: #706365;
       --moat-light: url(#bj-flood-reflection);
     }
     .bj-facing {
       --red: var(--wall-shade); --lit-wood: var(--red); --masonry: var(--stone-shade);
       --snow: var(--snow-blue); --snow-mid: var(--snow-dim); --frost: var(--roof-frost);
-      --gold: var(--tile-shade); --beam: var(--face-beam); --shadow: var(--eave-shade);
+      --gold: var(--tile-shade);
     }
     .bj-night-light { display: var(--night-lights, none); }
 
@@ -244,7 +243,7 @@
       <use class="ripples" href="#bj-moat-glints"/>
     </g>
     <use data-plane="hutong" href="#bj-hutong"/>
-    <use data-plane="quay" href="#bj-flood-pole"/>
+    <use data-plane="quay" href="#bj-flood-poles"/>
   </g>
   <g class="night">
     <g data-plane="sky">
@@ -291,7 +290,7 @@
       <path class="light lanterns" fill="#fff1b2" opacity="0" d="M23 23h2v1h-2zM37 23h2v1h-2z"/>
       <path class="light" fill="#fff1b2" opacity="0" d="M42 26h2v1h-2z"/>
     </g>
-    <use data-plane="quay" href="#bj-flood-pole"/>
+    <use data-plane="quay" href="#bj-flood-poles"/>
   </g>
   <!-- Snow on the path and rooftops stays attached to the matching parallax plane. -->
   <use href="#bj-snow-banks"/>
@@ -331,7 +330,7 @@
       <stop offset=".6" stop-color="#ffdb97" stop-opacity=".13"/>
       <stop offset="1" stop-color="#ffdc96" stop-opacity=".48"/>
     </linearGradient>
-    <g id="bj-flood-pole" transform="translate(104 27.5) scale(.5)">
+    <g id="bj-flood-pole">
       <path class="bj-night-light" fill="url(#bj-lamp-spill)" d="M-9 -37L-21 -36V-26L-7 -31Z"/>
       <path fill="var(--shadow)" d="M-2 0v-5h1v-24h-4v-3h6v26h1v6z"/>
       <path fill="var(--edge)" d="M-1 -28h1v22h-1zM-2 -5h1v4h-1zM-4 -31h4v1h-4z"/>
@@ -342,8 +341,14 @@
       <path fill="var(--lamp-rim)" d="M-9 -37h1v2h-1zM-8 -34h1v2h-1z"/>
       <path fill="var(--snow-mid)" d="M-8 -39h4v1h2v1h-6z"/>
     </g>
-    <!-- One spot across the right eave. Each material shares the same center and
-         radius, fading to its night color. No light is painted over the windows. -->
+    <g id="bj-flood-poles" transform="translate(84 27.5) scale(.5)">
+      <path fill="var(--frost)" d="M-51 0h7v-1h6v1h6v1h-19z"/>
+      <path fill="var(--snow)" d="M-45 0h4v-1h1v1h4v1h-9z"/>
+      <use href="#bj-flood-pole" x="40" transform="scale(-1 1)"/>
+      <use href="#bj-flood-pole" x="40"/>
+    </g>
+    <!-- Each mirrored facade catches one beam. All materials share its center and
+         radius, fading to their night colors. The recessed windows stay dark. -->
     <radialGradient id="bj-lit-timber" gradientUnits="userSpaceOnUse" cx="10.5" cy="24" r="14">
       <stop stop-color="#ffd084"/>
       <stop offset=".25" stop-color="#e79a4b"/>
@@ -370,7 +375,8 @@
       <stop offset=".6" stop-color="#413038"/>
       <stop offset="1" stop-color="#222630"/>
     </radialGradient>
-    <radialGradient id="bj-flood-reflection" gradientUnits="userSpaceOnUse" cx="10" cy="47" r="15">
+    <!-- Reflect the falloff across the centerline to light both ripples. -->
+    <radialGradient id="bj-flood-reflection" gradientUnits="userSpaceOnUse" cx="10" cy="47" r="10" spreadMethod="reflect">
       <stop stop-color="#eeae60" stop-opacity=".78"/>
       <stop offset="1" stop-color="#eeae60" stop-opacity="0"/>
     </radialGradient>
