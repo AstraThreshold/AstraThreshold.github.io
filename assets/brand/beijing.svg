@@ -618,6 +618,16 @@
         <path fill="var(--frost)" d="M62 33h4v1h-4zM73 29h5v1h-5zM84 25h4v1h-4zM92 22h5v1h-5zM98 25h4v1h-4zM106 22h5v1h-5zM114 24h5v1h-5zM125 29h4v1h-4zM88 34h5v1h-5zM108 32h3v1h-3z"/>
         <path fill="var(--snow-mid)" d="M67 30h3v1h-3zM80 26h3v1h-3zM88 21h4v1h-4zM93 19h10v1H93zM105 19h5v1h-5zM98 24h3v1h-3zM112 21h3v1h-3zM118 24h3v1h-3zM87 30h3v1h-3zM97 35h3v1h-3zM114 28h3v1h-3z"/>
       </g>
+      <!-- Three low, leafless trees tucked into the summit on the pavilion's pixel grid. -->
+      <g transform="scale(.5)">
+        <path fill="var(--bark)" d="M82 25v-3h-1v-1h1v-2h1v3h1v1h-1v2z
+          M87 22v-4h-1v-1h1v-2h1v4h1v1h-1v2z
+          M115 23v-3h-1v-1h1v-2h1v2h1v1h-1v3z"/>
+        <path fill="var(--twigs)" d="M80 20h1v1h-1zM83 18h1v1h-1zM84 21h1v1h-1z
+          M85 15h1v2h-1zM84 16h1v1h-1zM87 14h1v1h-1zM88 16h1v1h-1zM89 15h1v1h-1zM89 18h1v1h-1z
+          M113 17h1v2h-1zM115 15h1v2h-1zM116 16h1v1h-1zM117 17h1v2h-1zM118 17h1v1h-1z"/>
+        <path fill="var(--snow-mid)" d="M80 19h1v1h-1zM84 15h1v1h-1zM88 18h1v1h-1zM117 16h2v1h-2z"/>
+      </g>
       <!-- Wanchun Pavilion, three green-edged roofs above six red posts. -->
       <g transform="translate(45 1.5) scale(.5)">
         <path fill="var(--shade)" d="M5 4h12v3h2v3h1v3H2v-3h1V7h2zM2 15h18v1H2z"/>
