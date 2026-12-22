@@ -99,8 +99,6 @@ export function initAdaptiveCursor() {
     if (!choice) return { x: pointer.x, y: pointer.y, width: 20, height: 20, radius: 10, mode: 'point', moving: false };
     let { rect } = choice;
     let moving = false;
-    // The whole print is clickable, but the cursor only frames its arrow.
-    if (target.matches('.portraits')) rect = target.querySelector('.print-next').getBoundingClientRect();
     const media = target.matches('.photo-link');
     if (media && target.classList.contains('is-lifted')) {
       const source = target.querySelector('img');

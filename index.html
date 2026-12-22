@@ -24,7 +24,7 @@
   <link rel="preload" href="assets/fonts/wooolab-pixel-bold.86281a720b10.woff2" as="font" type="font/woff2" crossorigin>
   <style>
     html[data-fonts-loading] body { visibility: hidden; }
-    html[data-fonts-loading] :is(.site-header .brand, .portraits, .photo-wall) { visibility: visible; }
+    html[data-fonts-loading] :is(.site-header .brand, .avatar, .photo-wall) { visibility: visible; }
   </style>
   <script>
     (() => {
@@ -101,20 +101,7 @@
   <main id="main">
     <section id="profile" class="profile shell" aria-labelledby="profile-name">
       <div class="identity-column">
-        <button class="portraits" type="button" aria-label="Heng Zhang" disabled>
-          <span class="print">
-            <img class="avatar" src="assets/profile/avatar.webp" width="512" height="512" alt="Heng Zhang — Bilibili profile avatar" fetchpriority="high" draggable="false">
-            <span class="print-margin" aria-hidden="true">
-              <span class="print-number"></span>
-              <svg class="print-hello" viewBox="0 0 90 36" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4 23C12 18 21 2 15 3Q10 4 5 29C9 19 16 14 15 21S15 30 22 24C33 15 23 14 21 22C19 30 30 29 36 18S44 1 40 3C34 6 28 31 37 27C44 24 56 2 51 3C46 4 38 32 48 27L55 20M62 17C55 14 49 30 58 27C65 25 66 15 62 18Q63 22 70 19M77 6L73 21M72 27L71.6 28"/>
-                <path stroke="#dd6029" stroke-width="2" d="M82 13L87 10M81 18L87 19M21 33Q40 29 60 32"/>
-              </svg>
-              <span class="print-caption"></span>
-              <svg class="print-next" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12Q8 8 21 8M15 2Q18 6 22 8L15 15"/></svg>
-            </span>
-          </span>
-        </button>
+        <img class="avatar" src="assets/profile/avatar.webp" width="512" height="512" alt="Heng Zhang — Bilibili profile avatar" fetchpriority="high" draggable="false">
         <div class="oled-playground" id="playground" data-oled-playground data-engine="modern" data-state="waiting" role="group" aria-label="OLED">
           <div class="pcb-scene" data-model="loading">
             <div class="pcb-cabinet" aria-hidden="true"></div>

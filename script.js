@@ -119,7 +119,6 @@ let snapshot = null;
 let fetching = false;
 let refreshFailed = false;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-const portraits = initPortraits(document.querySelector('.portraits'));
 const followerReels = new RollingCounter(countElement, reducedMotion);
 const githubReels = new RollingCounter(githubElement, reducedMotion);
 
@@ -251,64 +250,6 @@ async function refreshStatistics({ animate = false, forceLive = false } = {}) {
   }
 }
 
-function initPortraits(button) {
-  const print = button.querySelector('.print');
-  const image = print.querySelector('img');
-  const caption = print.querySelector('.print-caption');
-  const number = print.querySelector('.print-number');
-  const pictures = [
-    { src: image.src, zh: '头像', en: 'Portrait' },
-    { src: 'assets/gallery/photo-21-thumb.webp', zh: '骑车出门', en: 'Bike ride', focus: '38% 50%' },
-    { src: 'assets/gallery/photo-22-thumb.webp', zh: '雪后景山', en: 'Jingshan' },
-    { src: 'assets/gallery/workbench-thumb.webp', zh: '工作台', en: 'My desk' },
-    { src: 'assets/gallery/photo-13-thumb.webp', zh: '弹会儿琴', en: 'Guitar', focus: '28% 50%' }
-  ];
-  let current = 0;
-  let requested = 0;
-  let turn;
-
-  function updateLanguage() {
-    const label = pictures[current][language];
-    const count = `${current + 1}/${pictures.length}`;
-    number.textContent = count;
-    caption.textContent = current ? label : '';
-    image.alt = current ? label : 'Heng Zhang';
-    button.title = language === 'en' ? 'Next photo' : '翻到下一张';
-    button.setAttribute('aria-label', `Heng Zhang · ${label} ${count} · ${button.title}`);
-  }
-
-  async function flip(step) {
-    requested = (requested + step + pictures.length) % pictures.length;
-    const next = requested;
-    if (next === current) return;
-    // Keep the existing print visible while the next gallery thumbnail loads.
-    const preview = new Image();
-    preview.src = pictures[next].src;
-    try { await preview.decode(); } catch { return; }
-    if (requested !== next || current === next) return;
-    current = next;
-    image.style.objectPosition = pictures[current].focus || '';
-    image.src = preview.src;
-    button.toggleAttribute('data-photo', current !== 0);
-    updateLanguage();
-    turn?.cancel();
-    if (!reducedMotion.matches) {
-      turn = print.animate([
-        { translate: `${-step * 8}% -3%`, rotate: `${-step * 7}deg`, opacity: .7 },
-        { translate: '0 0', rotate: '0deg', opacity: 1 }
-      ], { duration: 320, easing: 'cubic-bezier(.2,.8,.25,1)' });
-    }
-  }
-  button.addEventListener('click', () => flip(1));
-  button.addEventListener('keydown', event => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    event.preventDefault();
-    flip(event.key === 'ArrowLeft' ? -1 : 1);
-  });
-  button.disabled = false;
-  return { updateLanguage };
-}
-
 function setLanguage(value) {
   if (language !== value) {
     language = value === 'en' ? 'en' : 'zh';
@@ -325,7 +266,6 @@ function setLanguage(value) {
     thumbnail.alt = language === 'en' ? thumbnail.dataset.altEn : thumbnail.dataset.altZh;
     link.setAttribute('aria-label', language === 'en' ? `Enlarge ${title} image` : `查看 ${title} 大图`);
   });
-  portraits.updateLanguage();
   gallery.updateLanguage();
   oledPlayground.updateLanguage();
   theme.updateLabel();
