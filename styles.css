@@ -355,28 +355,12 @@ html[data-media-placeholders] .site-header .brand:has(img:not([data-media-ready]
 .profile-handle { color: var(--soft); font: 14px/1.6 var(--mono); }
 .profile-description {
   font: 16px/1.95 var(--sans);
-  text-wrap: pretty;
+  text-wrap: balance;
   margin-block: 18px 24px;
   color: var(--muted);
 }
 html[lang=en] .profile-description { font: 19px/1.55 var(--serif); text-wrap: pretty; }
-.camera-line { display: block; }
-html:lang(zh) .hobbies, .camera-link { white-space: nowrap; }
-.camera-link > span:first-child {
-  position: relative; display: inline-block; color: var(--ink);
-  font: italic 600 1.02em/1.4 var(--project-title); font-feature-settings: "ss01" 1;
-}
-.camera-link span svg {
-  position: absolute; left: -3%; bottom: -.23em; width: 106%; height: .5em;
-  fill: none; stroke: var(--signal); stroke-width: 2; stroke-linecap: round;
-}
-.camera-sketch {
-  width: 2.45em; vertical-align: middle; margin: -.36em 0 -.15em .15em;
-  transform: rotate(8deg); transition: transform .25s;
-}
-.camera-flash { stroke: var(--signal); }
-.camera-link:is(:hover,:focus-visible,[data-cursor-within]) .camera-sketch { transform: rotate(-5deg) translateY(-2px); }
-.camera-project:target .camera-study { outline: 2px solid var(--signal); outline-offset: 4px; }
+.phrase { white-space: nowrap; }
 .profile-affiliations { display: grid; gap: 12px; }
 .affiliation-row { display: grid; grid-template-columns: 24px 1fr auto; gap: 0 12px; align-items: center; }
 .affiliation-icon { width: 23px; height: 23px; background-color: currentColor; }
@@ -473,7 +457,6 @@ html:lang(zh) .hobbies, .camera-link { white-space: nowrap; }
 h2 { font: 600 25px/1.4 var(--sans); letter-spacing: -.025em; }
 html[lang=en] .section-heading h2 { font: 700 30px/1.2 var(--serif); }
 .section-rule { height: 1px; flex: 1; background: var(--line); margin-left: 8px; }
-.section-note { margin-top: 14px; font: 15px/1.85 var(--sans); text-wrap: pretty; color: var(--muted); }
 h3 { font: 600 17px/1.55 var(--sans); letter-spacing: -.015em; }
 .entry-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
 .entry-description { margin-top: 8px; font: 14px/1.9 var(--sans); color: var(--muted); text-wrap: pretty; }
@@ -814,8 +797,6 @@ html:has(.project-viewer[open]) { overflow: hidden; }
   .profile-handle { font-size: 13px; width: fit-content; }
   .profile-description, .identity-column > :is(.oled-playground,.profile-social), .profile-affiliations, .profile-horizon, .profile-stats { grid-column: 1/-1; }
   .profile-description { grid-row: 2; margin-block: 18px 2px; font-size: 15px; line-height: 1.85; }
-  .camera-line { text-wrap: balance; }
-  .camera-sketch { width: 2.1em; }
   html[lang=en] .profile-description { font-size: 17px; line-height: 1.5; }
   .identity-column > .oled-playground { grid-row: 3; margin-top: 6px; justify-self: center; }
   .profile-social.social-links { grid-row: 4; justify-self: center; margin-bottom: 20px; }
@@ -884,10 +865,6 @@ html:has(.project-viewer[open]) { overflow: hidden; }
 @media (max-width: 435px) {
   .stat-value { flex-direction: column; gap: 2px; }
   .stats-status { max-width: 135px; line-height: 1.45; }
-}
-@media (max-width: 385px) {
-  .camera-line:lang(zh) { letter-spacing: -.025em; }
-  .camera-line:lang(zh) .camera-sketch { width: 1.9em; }
 }
 @media (max-width: 375px) {
   :root { --shell: calc(100% - 32px); }
