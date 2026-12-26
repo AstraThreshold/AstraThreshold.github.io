@@ -1,17 +1,20 @@
 import { boardModel } from './board-model.js';
 
 // Inner layers are numbered by physical order, starting with L2 under the top.
+// Model dimensions are width, height and maximum extent from the centre
+// plane. Bare boards use a 1.6 mm display thickness where the files omit it.
+const bare = (width, height) => [width, height, .8];
 export const catalog = [
   { name: 'neuron', id: 'neuron', size: '30.28 × 22.62', layers: 4, info: 'ESP32 · K210', model: [30.257, 22.595, 1.67], initial: 'model' },
   { name: '双路电机驱动板', en: 'Dual motor driver', id: 'foc', size: '41.28 × 64.90', layers: 4, info: 'FOC', model: [41.275, 64.897, 5.2], photo: true },
-  { name: 'dreamView Core', id: 'dreamview', rev: '2.31', layers: 6, size: '44.45 × 28.25' },
-  { name: 'CoreBoard V2.01', id: 'coreboard', layers: 4, size: '45.40 × 27.81' },
-  { name: 'astra Core', id: 'astra', rev: '1.0', layers: 6, size: '36.45 × 26.29' },
-  { name: 'OSD Screen Adapter', id: 'osd', rev: '0.1', layers: 4, info: '0.5 mm / 0.3 mm', frame: [2322, 3160, 4, 815, 2314, 898] },
-  { name: 'dreamCore Basic', id: 'dreamcore', rev: '1.4', layers: 4, size: '40.13 × 29.97' },
-  { name: 'ESP32 Computer', id: 'esp32', layers: 2, size: '117.60 × 118.20' },
-  { name: 'at0m Pro', id: 'at0m', rev: '1.4', layers: 4, size: '28.96 × 18.29' },
-  { name: 'Jlink Ultra', id: 'zhengui', rev: '9.5', layers: 4, size: '52.45 × 33.02' }
+  { name: 'dreamView Core', id: 'dreamview', rev: '2.31', layers: 6, size: '44.45 × 28.25', model: bare(44.45, 28.25039) },
+  { name: 'CoreBoard V2.01', id: 'coreboard', layers: 4, size: '45.40 × 27.81', model: bare(45.40225, 27.813) },
+  { name: 'astra Core', id: 'astra', rev: '1.0', layers: 6, size: '36.45 × 26.29', model: bare(36.449, 26.289) },
+  { name: 'OSD Screen Adapter', id: 'osd', rev: '0.1', layers: 4, info: '0.5 mm / 0.3 mm', frame: [2322, 3160, 4, 815, 2314, 898], model: bare(67.25, 91.602) },
+  { name: 'dreamCore Basic', id: 'dreamcore', rev: '1.4', layers: 4, size: '40.13 × 29.97', model: bare(40.132, 29.972) },
+  { name: 'ESP32 Computer', id: 'esp32', layers: 2, size: '117.60 × 118.20', model: bare(117.60048, 118.20042) },
+  { name: 'at0m Pro', id: 'at0m', rev: '1.4', layers: 4, size: '28.96 × 18.29', model: bare(28.956, 18.288) },
+  { name: 'Jlink Ultra', id: 'zhengui', rev: '9.5', layers: 4, size: '52.45 × 33.02', model: bare(52.451, 33.02) }
 ];
 
 const asset = (board, view) => 'assets/boards/' + board.id + '-' + view + '.webp';
@@ -229,6 +232,7 @@ function initZoom(viewport, art, dialog, canvas, model) {
   const minus = controls.querySelector('[data-board-out]');
   const fit = controls.querySelector('[data-board-fit]');
   const pointers = new Map();
+  let rotate;
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   let scale = 1, x = 0, y = 0;
 
@@ -257,6 +261,7 @@ function initZoom(viewport, art, dialog, canvas, model) {
   }
   function reset() {
     pointers.clear();
+    rotate = null;
     scale = 1;
     x = y = 0;
     draw();
@@ -287,16 +292,20 @@ function initZoom(viewport, art, dialog, canvas, model) {
     if ((!dialog.open && canvas.hidden) || event.button !== 0 || pointers.size >= 2) return;
     viewport.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, point(event));
+    rotate = !canvas.hidden && pointers.size === 1 && !event.shiftKey ? model.startDrag(point(event)) : null;
   });
   viewport.addEventListener('pointermove', event => {
     if (!pointers.has(event.pointerId)) return;
     const from = gesture();
     pointers.set(event.pointerId, point(event));
     const to = gesture();
-    if (!canvas.hidden && pointers.size === 1 && !event.shiftKey) model.orbit(to.x - from.x, to.y - from.y);
+    if (rotate) rotate(to);
     else if (dialog.open) magnify(to.distance / from.distance, from, to);
   });
-  viewport.addEventListener('lostpointercapture', event => pointers.delete(event.pointerId));
+  viewport.addEventListener('lostpointercapture', event => {
+    if (!pointers.delete(event.pointerId)) return;
+    rotate = !canvas.hidden && pointers.size === 1 ? model.startDrag(gesture()) : null;
+  });
   dialog.addEventListener('keydown', event => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key === '+' || event.key === '=') plus.click();

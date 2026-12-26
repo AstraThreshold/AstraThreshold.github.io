@@ -1,3 +1,5 @@
+import { boardView, dragOrigin, turn } from './board-rotation.js';
+
 // Display meshes are tessellated from the two assemblies and textured with
 // exposed copper, solder mask and silkscreen from the matching Gerbers.
 const vertex = `#version 300 es
@@ -96,27 +98,16 @@ async function artwork(path) {
   return image;
 }
 
-// Column-major rotation. Drag axes stay aligned to the screen even when
-// looking at the reverse face.
-function rotate(matrix, a, b, angle) {
-  const c = Math.cos(angle), s = Math.sin(angle);
-  for (let i = 0; i < 9; i += 3) {
-    const x = matrix[i+a], y = matrix[i+b];
-    matrix[i+a] = x * c - y * s;
-    matrix[i+b] = x * s + y * c;
-  }
-}
-
 export function boardModel(canvas, unavailable) {
-  let gl, uniforms, indices, textures, indexCount;
+  let gl, uniforms, textures, indexCount;
   let selected, loaded, pose, frame, scale = 1, tx = 0, ty = 0;
   let visible = false;
   const resources = new Map();
 
   function reset() {
-    pose = [1,0,0, 0,1,0, 0,0,1];
-    rotate(pose, 0, 1, selected?.id === 'foc' ? -.35 : .36);
-    rotate(pose, 1, 2, selected?.id === 'foc' ? -.58 : -.75);
+    const angle = selected && selected.model[1] > selected.model[0] ? -.31 : .34;
+    const s = Math.sin(angle), c = Math.cos(angle);
+    pose = turn([c,s,0, -s,c,0, 0,0,1], 0, -.53);
     schedule();
   }
 
@@ -131,26 +122,14 @@ export function boardModel(canvas, unavailable) {
       canvas.width = width;
       canvas.height = height;
     }
-    const [sx, sy, thickness] = selected.model;
-    const eye = Math.max(sx, sy) * 2.75;
-    // Fit the projected corners including the tallest components, preserving
-    // perspective. The lens itself stays fixed while the board rotates.
-    let left = 0, right = 0, bottom = 0, top = 0;
-    for (const x of [-sx/2, sx/2]) for (const y of [-sy/2, sy/2]) for (const z of [-thickness, thickness]) {
-      const axis = i => pose[i]*x + pose[i+3]*y + pose[i+6]*z;
-      const k = eye / (eye - axis(2));
-      left = Math.min(left, axis(0) * k);
-      right = Math.max(right, axis(0) * k);
-      bottom = Math.min(bottom, axis(1) * k);
-      top = Math.max(top, axis(1) * k);
-    }
-    const fit = 2 * Math.min(w / (right - left), h / (top - bottom)) * scale;
+    const [sx, sy] = selected.model;
+    const { eye, fit } = boardView(selected.model, w, h);
     gl.viewport(0, 0, width, height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniformMatrix3fv(uniforms.pose, false, pose);
     gl.uniform2f(uniforms.size, sx, sy);
-    gl.uniform2f(uniforms.offset, (2 * tx - (left + right) * fit / 2) / w, (-2 * ty - (top + bottom) * fit / 2) / h);
-    gl.uniform2f(uniforms.projection, fit / w, fit / h);
+    gl.uniform2f(uniforms.offset, 2 * tx / w, -2 * ty / h);
+    gl.uniform2f(uniforms.projection, fit * scale / w, fit * scale / h);
     gl.uniform1f(uniforms.eye, eye);
     gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_INT, 0);
   }
@@ -162,7 +141,7 @@ export function boardModel(canvas, unavailable) {
     if (!gl || !window.DecompressionStream) throw Error('WebGL 2 or gzip unavailable');
     uniforms = compile(gl);
     const positions = gl.createBuffer();
-    indices = gl.createBuffer();
+    const indices = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, positions);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
     gl.enableVertexAttribArray(0);
@@ -181,8 +160,9 @@ export function boardModel(canvas, unavailable) {
       if (!gl) prepare();
       if (!resources.has(board)) {
         const prefix = 'assets/boards/' + board.id;
+        if (resources.size >= 2) resources.delete(resources.keys().next().value);
         resources.set(board, Promise.all([
-          geometry(prefix + '-mesh.json'), artwork(prefix + '-front-tex.webp'), artwork(prefix + '-reverse-tex.webp')
+          geometry(prefix + '-mesh.json' + new URL(import.meta.url).search), artwork(prefix + '-front-tex.webp'), artwork(prefix + '-reverse-tex.webp')
         ]));
       }
       const [mesh, ...images] = await resources.get(board);
@@ -218,18 +198,22 @@ export function boardModel(canvas, unavailable) {
     canvas.classList.add('is-loading');
   });
   canvas.addEventListener('webglcontextrestored', load);
-  function orbit(dx, dy) {
+  function startDrag(point) {
+    const origin = dragOrigin(point.x, point.y);
+    const base = pose;
     const speed = 4 / Math.min(canvas.clientWidth, canvas.clientHeight);
-    rotate(pose, 2, 0, dx * speed);
-    rotate(pose, 1, 2, dy * speed);
-    schedule();
+    return next => {
+      const [dx, dy] = origin(next.x, next.y);
+      pose = turn(base, dx * speed, dy * speed);
+      schedule();
+    };
   }
   canvas.addEventListener('keydown', event => {
     const delta = { ArrowLeft: [-24,0], ArrowRight: [24,0], ArrowUp: [0,-24], ArrowDown: [0,24] }[event.key];
     if (!delta && event.key !== 'Home') return;
     event.preventDefault();
     event.stopPropagation();
-    if (delta) orbit(...delta);
+    if (delta) { pose = turn(pose, delta[0] / 110, delta[1] / 110); schedule(); }
     else reset();
   });
   return {
@@ -242,7 +226,7 @@ export function boardModel(canvas, unavailable) {
       reset();
       load();
     },
-    orbit, reset,
+    startDrag, reset,
     zoom(factor, x, y) { scale = factor; tx = x; ty = y; schedule(); }
   };
 }

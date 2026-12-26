@@ -38,7 +38,7 @@
   isolation: isolate;
   color: var(--plate-soft);
   background: radial-gradient(ellipse at 50% 48%, #2c3137, var(--plate) 85%);
-  height: clamp(276px, 62cqw, 480px);
+  height: clamp(300px, 69cqw, 520px);
   border-radius: 10px;
   overflow: hidden;
 }
@@ -162,6 +162,7 @@
 .board-book [data-board-reset] svg { width: 15px; }
 .board-stage:has(canvas:not([hidden]))::after { display: none; }
 .board-stage:has(canvas:not([hidden])) .board-viewport { inset-inline: 20px; }
+.board-book:not(.board-dialog *) .board-viewport[data-view="model"] { inset-block: 9px 45px; }
 .board-stage button:enabled:is(:hover, :focus-visible, [data-cursor-within]) { color: var(--plate-ink); }
 .board-caption, .board-specs { display: flex; align-items: center; flex-wrap: wrap; }
 .board-caption { gap: 4px 16px; padding: 13px 0 16px; }
@@ -249,7 +250,7 @@ html:has(.board-dialog[open]) { overflow: hidden; }
   .board-specs { width: 100%; font-size: 11px; }
   .board-name { font-size: 19px; }
   .board-caption { padding-block: 11px; gap: 1px 12px; }
-  .board-stage { height: clamp(268px, 86cqw, 370px); --edge: 16px; }
+  .board-stage { height: clamp(310px, 106cqw, 430px); --edge: 16px; }
   .board-viewport { inset: 35px 17px 47px; }
   .board-book [data-board-open] { right: 1px; top: 1px; }
   .board-dialog .section-heading { padding: 4px 10px 4px 16px; gap: 6px; margin: 0; }
@@ -261,7 +262,8 @@ html:has(.board-dialog[open]) { overflow: hidden; }
   .board-views button:not([data-view="model"],[data-view="photo"])::before { width: 6px; height: 6px; }
 }
 @container (max-width: 360px) {
-  .board-views button { padding-inline: 5px; min-width: 29px; }
+  .board-views button { padding-inline: 4px; min-width: 28px; }
+  html[lang=en] .board-views { font-size: 11px; }
   .board-views button:not([data-view="model"],[data-view="photo"])::before { display: none; }
 }
 @container (max-width: 344px) {
