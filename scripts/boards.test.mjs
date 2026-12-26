@@ -3,29 +3,33 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import { boardAssets, catalog, views } from '../boards.js';
-import { boardView, dragOrigin, turn } from '../board-rotation.js';
+import { zoomAt } from '../board-controls.js';
+import { boardHit, pinPivot } from '../board-navigator.js';
+import { boardView, displayPose, dragPose, turn } from '../board-rotation.js';
 
-test('a straight gesture ignores cross-axis jitter and returns to its original pose', () => {
+test('one gesture can change direction freely and always retraces to its starting pose', () => {
   const base = turn([1,0,0, 0,1,0, 0,0,1], .39, -.53);
-  for (const [x, y] of [[80, 2], [3, -80]]) {
-    const drag = dragOrigin(100, 120);
-    const at = (dx, dy) => {
-      const [sx, sy] = drag(100 + dx, 120 + dy);
-      return turn(base, sx / 120, sy / 120);
-    };
-    const start = at(x, y);
-    assert.notDeepEqual(start, base);
-    for (let i = 0; i < 20; i++) {
-      at(-x, y);
-      at(x, -y);
-      assert.deepEqual(at(x, y), start);
-    }
-    assert.deepEqual(at(0, 0), base);
-    const [a, b] = drag(100 + x, 120 + y);
-    assert.ok(a === 0 || b === 0);
-    turn(start, -a / 120, -b / 120).forEach((n, i) => assert.ok(Math.abs(n - base[i]) < 1e-12));
+  const start = { x: 100, y: 120 };
+  const drag = dragPose(base, start);
+  const horizontal = drag({ x: 180, y: 120 });
+  const vertical = drag({ x: 100, y: 160 });
+  for (let i = 0; i < 20; i++) {
+    assert.notDeepEqual(drag({ x: 180, y: 121 }), horizontal);
+    assert.notDeepEqual(drag({ x: 101, y: 160 }), vertical);
+    assert.deepEqual(drag({ x: 180, y: 120 }), horizontal);
+    assert.deepEqual(drag(start), base);
   }
-  assert.deepEqual(dragOrigin(20, 30)(32, 42), [12, 12]);
+  assert.deepEqual(drag({ x: 180, y: 160 }), turn(base, Math.PI / 5, 14 * Math.PI / 180));
+});
+
+test('entering 3D starts on the selected copper face and tilts without turning it over', () => {
+  for (const { model } of catalog) for (const back of [false, true]) {
+    const flat = displayPose(model, 0, back);
+    assert.equal(flat[8], back ? -1 : 1);
+    assert.equal(flat[0], flat[8]);
+    assert.equal(flat[4], 1);
+    for (const t of [.1,.5,.8,1]) assert.ok(displayPose(model, t, back)[8] * flat[8] > 0);
+  }
 });
 
 test('each assembly fits a stationary perspective camera through a full turn', () => {
@@ -43,20 +47,72 @@ test('each assembly fits a stationary perspective camera through a full turn', (
   }
 });
 
-test('each board has a composite and every physical copper layer in order', () => {
+test('every board opens in 3D, followed by the composite and all physical copper layers', () => {
   assert.equal(new Set(catalog.map(board => board.id)).size, catalog.length);
   for (const board of catalog) {
-    const modes = views(board);
-    assert.equal(modes[0], 'all');
-    assert.equal(modes[1], 'top');
-    for (let layer = 2; layer < board.layers; layer++) assert.equal(modes[layer], 'l' + layer);
-    assert.equal(modes[board.layers], 'back');
-    assert.equal(modes.length, 1 + board.layers + Number(!!board.photo) + Number(!!board.model));
-    assert.ok(modes.includes(board.initial || 'all'));
+    const inner = Array.from({ length: board.layers - 2 }, (_, i) => 'l' + (i + 2));
+    assert.deepEqual(views(board), ['model', 'all', 'top', ...inner, 'back']);
+    assert.ok(board.model.every(value => value > 0));
+    assert.ok(boardAssets().includes('assets/boards/' + board.id + '-model-mini.webp'));
   }
-  assert.equal(catalog[0].initial, 'model');
   assert.equal(catalog[1].id, 'foc');
-  assert.ok(catalog.slice(1).every(board => !board.initial || board.initial === 'all'));
+  assert.ok(!boardAssets().some(path => path.includes('photo')));
+});
+
+test('panned and pinched cameras keep the chosen point under the cursor', () => {
+  const camera = { scale: 1.25, x: -83, y: 26 };
+  const from = { x: 98, y: -44 }, to = { x: -16, y: 81 };
+  for (const scale of [.4, 1, 2.75, 6]) {
+    for (const target of [from, to]) {
+      const next = zoomAt(camera, scale, from, target);
+      for (const axis of ['x', 'y']) {
+        const local = (from[axis] - camera[axis]) / camera.scale;
+        assert.ok(Math.abs(next[axis] + local * scale - target[axis]) < 1e-9);
+      }
+    }
+  }
+});
+
+test('picking finds the nearest physical surface from both sides and ignores empty space', () => {
+  const triangles = [];
+  for (const z of [-.4, .4, 2]) {
+    for (const [x, y] of [[-5,-5], [5,-5], [0,5]]) triangles.push(x*500, y*500, z*500, 0, 0);
+  }
+  const mesh = { vertices: new Uint8Array(new Int16Array(triangles).buffer), indices: Uint32Array.from({ length: 9 }, (_, i) => i) };
+  const model = [10, 10, 2];
+  for (const back of [false, true]) {
+    const pose = displayPose(model, 0, back);
+    const { eye, fit } = boardView(model, 580, 390);
+    const hit = boardHit(mesh, pose, eye, fit, 30, 0);
+    const z = back ? -.4 : 2;
+    assert.ok(Math.abs(hit[2] - z) < 1e-8);
+    const screen = pose[0] * hit[0] * fit * .5 * eye / (eye - pose[8] * z);
+    assert.ok(Math.abs(screen - 30) < 1e-8);
+    assert.deepEqual(boardHit(mesh, pose, eye, fit, 240, 150), [0, 0, 0]);
+  }
+});
+
+test('rotating around a component holds its projection fixed without accumulated drift', () => {
+  for (const { model } of catalog) for (const back of [false, true]) {
+    const pose = turn(displayPose(model, 1, back), .52, -.14);
+    const { eye, fit } = boardView(model, 580, 390);
+    const point = [.37 * model[0], -.42 * model[1], back ? -model[2] : model[2]];
+    const k = fit * 2.3;
+    function project(matrix, offset) {
+      const axis = i => matrix[i]*point[0] + matrix[i+3]*point[1] + matrix[i+6]*point[2];
+      const scale = k * .5 * eye / (eye - axis(2));
+      return [offset.x + axis(0)*scale, offset.y - axis(1)*scale];
+    }
+    const origin = { x: 2.5, y: -80 };
+    const start = project(pose, origin);
+    const anchor = pinPivot(point, pose, eye, k, origin.x, origin.y);
+    for (const angle of [.18, 1.9, -2.2, 4.15]) {
+      const next = turn(pose, angle, .7 * angle);
+      const check = project(next, anchor(next));
+      check.forEach((v, i) => assert.ok(Math.abs(v - start[i]) < 1e-8));
+    }
+    assert.deepEqual(anchor(pose), origin);
+  }
 });
 
 test('only display images and packed viewer meshes are exported', async () => {

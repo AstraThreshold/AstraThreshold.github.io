@@ -1,34 +1,30 @@
-// Measure from pointer-down. Small perpendicular movements from a mouse or
-// fingertip must not introduce a second rotation on a straight drag.
-export function dragOrigin(x, y) {
-  let axis;
-  return (clientX, clientY) => {
-    const dx = clientX - x, dy = clientY - y;
-    if (!axis) {
-      if (Math.hypot(dx, dy) < 6) return [0, 0];
-      const horizontal = Math.abs(dx), vertical = Math.abs(dy);
-      axis = horizontal > 2 * vertical ? 'x' : vertical > 2 * horizontal ? 'y' : 'both';
-    }
-    if (axis === 'x') return [dx, 0];
-    if (axis === 'y') return [0, dy];
-    return [dx, dy];
-  };
+// Match the display cabinet's drag sensitivity in degrees per CSS pixel.
+// The WebGL display uses +Y up, while the cabinet uses CSS +Y down.
+export function dragPose(base, start) {
+  const rad = Math.PI / 180;
+  return point => turn(base, (point.x - start.x) * .45 * rad, (point.y - start.y) * .35 * rad);
 }
 
-// Column-major, applied in screen space. Never compose individual pointermove
-// deltas, since turns about different axes do not commute.
+// Apply X and then Y to the pointer-down pose, as in DOMMatrix.rotate(x,y,0).
+// Using total displacement makes the result independent of the pointer path.
 export function turn(base, yaw, pitch) {
   const result = base.slice();
   const cy = Math.cos(yaw), sy = Math.sin(yaw);
   const cx = Math.cos(pitch), sx = Math.sin(pitch);
   for (let i = 0; i < 9; i += 3) {
     const x = base[i], y = base[i+1], z = base[i+2];
-    const depth = z * cy - x * sy;
-    result[i] = x * cy + z * sy;
-    result[i+1] = y * cx - depth * sx;
-    result[i+2] = depth * cx + y * sx;
+    const depth = y * sx + z * cx;
+    result[i] = x * cy + depth * sy;
+    result[i+1] = y * cx - z * sx;
+    result[i+2] = depth * cy - x * sy;
   }
   return result;
+}
+
+export function displayPose(model, progress = 1, back = false) {
+  const angle = (model[1] > model[0] ? -.31 : .34) * progress;
+  const s = Math.sin(angle), c = Math.cos(angle), side = back ? -1 : 1;
+  return turn([side*c,side*s,0, -s,c,0, 0,0,side], 0, -.53 * progress);
 }
 
 export function boardView([width, height, halfDepth], w, h) {

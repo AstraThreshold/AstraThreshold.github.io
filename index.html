@@ -75,7 +75,7 @@
 </head>
 <body>
   <noscript><style>
-    .header-controls, .refresh-count, .oled-playground, .gallery-tools, .board-book button, .board-pager, .board-views { display: none !important; }
+    .header-controls, .refresh-count, .oled-playground, .gallery-tools, .board-book button, .board-pager, .board-views, .board-tools { display: none !important; }
     .site-banner { position: static; }
     .photo-wall { mask-image: none; }
   </style></noscript>
@@ -369,13 +369,12 @@
                 <span class="board-count"></span>
                 <button type="button" data-board-next aria-label="下一件"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"/></svg></button>
               </div>
-              <button type="button" data-board-close aria-label="关闭大图"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
             </div>
             <figure class="board-plate">
               <div class="board-stage">
                 <div class="board-viewport">
                   <div class="board-art">
-                    <img src="assets/boards/neuron-all-mini.webp" loading="lazy" decoding="async" draggable="false" alt="neuron 核心板，ESP32 与 K210">
+                    <img src="assets/boards/neuron-model-mini.webp" loading="lazy" decoding="async" draggable="false" alt="neuron 核心板，ESP32 与 K210">
                   </div>
                   <canvas class="board-model" hidden tabindex="0" role="img"></canvas>
                 </div>
@@ -383,7 +382,6 @@
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>
                   <span></span>
                 </button>
-                <button type="button" data-board-open aria-haspopup="dialog" aria-label="放大查看"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
                 <div class="board-views" role="group" aria-label="视图"></div>
                 <div class="board-tools">
                   <button type="button" data-board-out aria-label="缩小"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
@@ -398,7 +396,6 @@
             </figure>
             <div class="board-index" role="group" aria-label="选择作品"></div>
           </div>
-          <dialog class="board-dialog" aria-labelledby="boards-title"></dialog>
         </section>
 
         <section id="experience" class="content-section" aria-labelledby="experience-title">

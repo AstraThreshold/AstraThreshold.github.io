@@ -1,13 +1,13 @@
-import { boardView, dragOrigin, turn } from './board-rotation.js';
+import { boardHit, boardNavigator, pinPivot } from './board-navigator.js';
+import { boardView, displayPose, dragPose } from './board-rotation.js';
 
-// Display meshes are tessellated from the two assemblies and textured with
-// exposed copper, solder mask and silkscreen from the matching Gerbers.
+// The STEP assemblies and bare boards share the same Gerber textures.
 const vertex = `#version 300 es
 layout(location=0) in vec3 position;
 layout(location=1) in vec4 finish;
 uniform mat3 pose;
 uniform vec2 size, projection, offset;
-uniform float eye;
+uniform float eye, perspective;
 out vec3 world;
 out vec2 uv;
 out vec4 surface;
@@ -20,14 +20,15 @@ void main() {
     if (abs(local.z) < .15) surface = vec4(.45, .34, .21, .0);
     else surface.a = local.z > 0. ? 1. : 2.;
   }
-  float depth = eye - world.z;
+  float depth = eye - world.z * perspective;
   gl_Position = vec4(world.xy * projection * eye + offset * depth, -world.z * 1.5, depth);
 }`;
 
 const fragment = `#version 300 es
 precision highp float;
-uniform sampler2D front, reverse;
-uniform float eye;
+uniform sampler2D front, reverse, layoutMap;
+uniform float eye, layoutWeight;
+uniform vec2 layoutScale;
 in vec3 world;
 in vec2 uv;
 in vec4 surface;
@@ -58,12 +59,16 @@ void main() {
   color += (.045 + metal * .18) * (panel + edge) * reflection;
   float grain = fract(sin(dot(floor(uv*1750.),vec2(12.9898,78.233))) * 43758.5453);
   color += (grain - .5) * .035;
+  if (layoutWeight > 0.) {
+    vec2 coord = .5 + (uv - .5) * layoutScale;
+    color = mix(color, texture(layoutMap, coord).rgb, layoutWeight);
+  }
   result = vec4(color,1.);
 }`;
 
-function compile(gl) {
+function compile(gl, vert, frag, keys) {
   const program = gl.createProgram();
-  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+  for (const [type, source] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]]) {
     const shader = gl.createShader(type);
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
@@ -73,11 +78,8 @@ function compile(gl) {
   }
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
-  gl.useProgram(program);
-  gl.enable(gl.DEPTH_TEST);
-  return Object.fromEntries(['pose','size','projection','offset','eye','front','reverse'].map(
-    key => [key, gl.getUniformLocation(program, key)]
-  ));
+  const uniforms = Object.fromEntries(keys.map(key => [key, gl.getUniformLocation(program, key)]));
+  return { program, uniforms };
 }
 
 async function geometry(path) {
@@ -98,23 +100,63 @@ async function artwork(path) {
   return image;
 }
 
+function ease(t) {
+  const x = Math.min(1, Math.max(0, t));
+  return x*x*(3 - 2*x);
+}
+
 export function boardModel(canvas, unavailable) {
-  let gl, uniforms, textures, indexCount;
+  let gl, program, uniforms, textures, geometryBuffer, navigator, drag;
   let selected, loaded, pose, frame, scale = 1, tx = 0, ty = 0;
   let visible = false;
+  let transition;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const resources = new Map();
 
   function reset() {
-    const angle = selected && selected.model[1] > selected.model[0] ? -.31 : .34;
-    const s = Math.sin(angle), c = Math.cos(angle);
-    pose = turn([c,s,0, -s,c,0, 0,0,1], 0, -.53);
+    if (!selected) return;
+    transition?.finish?.();
+    transition = null;
+    pose = displayPose(selected.model);
     schedule();
+  }
+
+  // Project the selected Gerber onto the mesh before tilting it. The first
+  // frame matches the actual image rectangle, including a zoomed or cropped
+  // view. The 4 px plotting margin lies outside the physical outline.
+  function beginTransition() {
+    const { image, back, finish } = transition;
+    const rect = image.getBoundingClientRect();
+    const crop = image.parentElement.getBoundingClientRect();
+    const sx = 1 - 8 / image.naturalWidth, sy = 1 - 8 / image.naturalHeight;
+    if (!rect.width || !image.naturalWidth || reduced.matches) {
+      transition = null;
+      pose = displayPose(selected.model, 1, back);
+      finish();
+      return;
+    }
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, textures[2]);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.uniform1i(uniforms.layoutMap, 2);
+    gl.uniform2f(uniforms.layoutScale, back ? -sx : sx, sy);
+    finish();
+    const box = canvas.getBoundingClientRect();
+    transition = {
+      start: performance.now(), back,
+      fit: 2 * rect.width * sx / selected.model[0],
+      dx: rect.left + rect.width / 2 - box.left - box.width / 2,
+      dy: rect.top + rect.height / 2 - box.top - box.height / 2,
+      clip: [crop.left - box.left, box.bottom - crop.bottom, box.right - crop.right, crop.top - box.top]
+    };
   }
 
   function draw() {
     frame = 0;
     if (!selected || loaded !== selected || !visible || canvas.hidden) return;
-    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (transition?.image) beginTransition();
+    const { width: w, height: h } = canvas.getBoundingClientRect();
     if (!w || !h) return;
     const ratio = Math.min(2.5, Math.max(1.6, devicePixelRatio), 2600 / Math.max(w,h));
     const width = Math.round(w * ratio), height = Math.round(h * ratio);
@@ -124,14 +166,37 @@ export function boardModel(canvas, unavailable) {
     }
     const [sx, sy] = selected.model;
     const { eye, fit } = boardView(selected.model, w, h);
+    let perspective = 1, weight = 0, k = fit * scale, x = tx, y = ty;
     gl.viewport(0, 0, width, height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (transition) {
+      const t = reduced.matches ? 1 : Math.min(1, (performance.now() - transition.start) / 680);
+      perspective = ease((t - .04) / .96);
+      weight = 1 - ease(t / .58);
+      k = transition.fit + (k - transition.fit) * perspective;
+      x += (transition.dx - x) * (1 - perspective);
+      y += (transition.dy - y) * (1 - perspective);
+      pose = displayPose(selected.model, perspective, transition.back);
+      const [l,b,r,u] = transition.clip.map(v => Math.max(0, Math.floor(v * ratio * (1 - ease(t / .6)))));
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(l, b, Math.max(0,width-l-r), Math.max(0,height-b-u));
+      if (t < 1) schedule();
+      else transition = null;
+    }
     gl.uniformMatrix3fv(uniforms.pose, false, pose);
     gl.uniform2f(uniforms.size, sx, sy);
-    gl.uniform2f(uniforms.offset, 2 * tx / w, -2 * ty / h);
-    gl.uniform2f(uniforms.projection, fit * scale / w, fit * scale / h);
+    gl.uniform2f(uniforms.offset, 2 * x / w, -2 * y / h);
+    gl.uniform2f(uniforms.projection, k / w, k / h);
+    gl.uniform1f(uniforms.perspective, perspective);
+    gl.uniform1f(uniforms.layoutWeight, weight);
     gl.uniform1f(uniforms.eye, eye);
-    gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_INT, 0);
+    gl.drawElements(gl.TRIANGLES, geometryBuffer.indices.length, gl.UNSIGNED_INT, 0);
+    gl.disable(gl.SCISSOR_TEST);
+    if (drag) {
+      navigator(drag, pose, eye, k, w, h, x, y);
+      gl.useProgram(program);
+    }
+    canvas.classList.remove('is-loading');
   }
   function schedule() {
     if (selected && visible && !frame) frame = requestAnimationFrame(draw);
@@ -139,7 +204,11 @@ export function boardModel(canvas, unavailable) {
   function prepare() {
     gl = canvas.getContext('webgl2', { antialias: true, alpha: true, preserveDrawingBuffer: true });
     if (!gl || !window.DecompressionStream) throw Error('WebGL 2 or gzip unavailable');
-    uniforms = compile(gl);
+    ({ program, uniforms } = compile(gl, vertex, fragment,
+      ['pose','size','projection','offset','eye','front','reverse','perspective','layoutWeight','layoutMap','layoutScale']));
+    navigator = boardNavigator(gl, compile);
+    gl.useProgram(program);
+    gl.enable(gl.DEPTH_TEST);
     const positions = gl.createBuffer();
     const indices = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, positions);
@@ -148,7 +217,7 @@ export function boardModel(canvas, unavailable) {
     gl.enableVertexAttribArray(1);
     gl.vertexAttribPointer(0, 3, gl.SHORT, false, 10, 0);
     gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 10, 6);
-    textures = [gl.createTexture(), gl.createTexture()];
+    textures = [gl.createTexture(), gl.createTexture(), gl.createTexture()];
     gl.uniform1i(uniforms.front, 0);
     gl.uniform1i(uniforms.reverse, 1);
   }
@@ -169,17 +238,16 @@ export function boardModel(canvas, unavailable) {
       if (board !== selected || loaded === board || !gl) return;
       gl.bufferData(gl.ARRAY_BUFFER, mesh.vertices, gl.STATIC_DRAW);
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
-      indexCount = mesh.indices.length;
-      textures.forEach((texture, i) => {
+      geometryBuffer = mesh;
+      images.forEach((image, i) => {
         gl.activeTexture(gl.TEXTURE0 + i);
-        gl.bindTexture(gl.TEXTURE_2D, texture);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, images[i]);
+        gl.bindTexture(gl.TEXTURE_2D, textures[i]);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         gl.generateMipmap(gl.TEXTURE_2D);
       });
       loaded = board;
-      canvas.classList.remove('is-loading');
       schedule();
     } catch (error) {
       resources.delete(board);
@@ -194,39 +262,59 @@ export function boardModel(canvas, unavailable) {
   new ResizeObserver(schedule).observe(canvas);
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
-    gl = loaded = null;
+    gl = loaded = geometryBuffer = null;
     canvas.classList.add('is-loading');
   });
   canvas.addEventListener('webglcontextrestored', load);
+  function interrupt() {
+    if (!transition) return;
+    transition?.finish?.();
+    transition = null;
+    schedule();
+  }
   function startDrag(point) {
-    const origin = dragOrigin(point.x, point.y);
-    const base = pose;
-    const speed = 4 / Math.min(canvas.clientWidth, canvas.clientHeight);
+    interrupt();
+    const rotate = dragPose(pose, point);
+    const rect = canvas.getBoundingClientRect();
+    const { eye, fit } = boardView(selected.model, rect.width, rect.height);
+    const hit = boardHit(loaded === selected && geometryBuffer, pose, eye, fit * scale, point.x - tx, point.y - ty);
+    const pinned = pinPivot(hit, pose, eye, fit * scale, tx, ty);
+    drag = { hit, dx: 0, dy: 0 };
+    schedule();
     return next => {
-      const [dx, dy] = origin(next.x, next.y);
-      pose = turn(base, dx * speed, dy * speed);
-      schedule();
+      if (!drag) return;
+      const dx = next.x - point.x, dy = next.y - point.y;
+      const distance = Math.max(1, Math.hypot(dx, dy));
+      drag.dx = dx / distance;
+      drag.dy = dy / distance;
+      pose = rotate(next);
+      return pinned(pose);
     };
   }
   canvas.addEventListener('keydown', event => {
     const delta = { ArrowLeft: [-24,0], ArrowRight: [24,0], ArrowUp: [0,-24], ArrowDown: [0,24] }[event.key];
-    if (!delta && event.key !== 'Home') return;
+    if (!delta || drag) return;
     event.preventDefault();
     event.stopPropagation();
-    if (delta) { pose = turn(pose, delta[0] / 110, delta[1] / 110); schedule(); }
-    else reset();
+    interrupt();
+    pose = dragPose(pose, { x: 0, y: 0 })({ x: delta[0], y: delta[1] });
+    schedule();
   });
   return {
-    set(board) {
+    set(board, source) {
       if (board === selected) return;
+      transition = null;
+      drag = null;
       selected = board;
       canvas.hidden = !board;
       if (!board) return;
-      canvas.classList.toggle('is-loading', board !== loaded);
-      reset();
+      canvas.classList.add('is-loading');
+      pose = displayPose(board.model);
+      transition = source;
       load();
     },
-    startDrag, reset,
+    startDrag, reset, interrupt,
+    endDrag() { drag = null; schedule(); },
     zoom(factor, x, y) { scale = factor; tx = x; ty = y; schedule(); }
   };
 }

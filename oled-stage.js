@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { mountPcbModel } from './oled-model.js';
-import { dragOrigin } from './board-rotation.js';
 
 function rotateInPlace(base, x, y, z, lift = 0) {
   const orientation = DOMMatrix.fromMatrix(base);
@@ -17,7 +16,7 @@ export function mountOledStage(root, board, { onPower, onApproach, onTap, onMode
   const display = getComputedStyle(object).getPropertyValue('--pcb-case-pose').trim();
   const turnDuration = 980, powerAt = 230, approachAt = 780;
   let mode = 'display', powered = false, approachingFront = false, available = false, introduced = false, motion, drag, frame = 0;
-  let idleTimer = 0, turnTimer = 0, epoch = 0, returning, activationPending = false, held = false;
+  let idleTimer = 0, turnTimer = 0, epoch = 0, returning, activationPending = false;
   root.dataset.pose = mode;
   board.dataset.power = 'off';
 
@@ -48,7 +47,6 @@ export function mountOledStage(root, board, { onPower, onApproach, onTap, onMode
     clearTimeout(idleTimer);clearTimeout(turnTimer);idleTimer = turnTimer = 0;
   }
   function orbit(base = display) {
-    held = false;
     introduced = true;
     snapshot();object.style.transform = base;
     if (!reduced.matches) {
@@ -84,7 +82,7 @@ export function mountOledStage(root, board, { onPower, onApproach, onTap, onMode
       activate();
       return;
     }
-    if (mode !== 'display' || drag || held) return;
+    if (mode !== 'display' || drag) return;
     if (scene.dataset.model === 'error') {
       motion?.pause();
     } else if (motion?.playState === 'paused') {
@@ -119,7 +117,6 @@ export function mountOledStage(root, board, { onPower, onApproach, onTap, onMode
     }, delay);
   }
   function activate() {
-    held = false;
     if (mode === 'active') { activity();return Promise.resolve(); }
     if (mode === 'aligning') return returning;
     if (!model.ready) { activationPending = true;return; }
@@ -183,13 +180,8 @@ export function mountOledStage(root, board, { onPower, onApproach, onTap, onMode
     const ending = drag;cancelAnimationFrame(frame);paintDrag();drag = null;
     if (scene.hasPointerCapture(ending.id)) scene.releasePointerCapture(ending.id);
     if (canceled) return;
-    if (ending.moved) {
-      // Leave a manually positioned board still between consecutive drags.
-      held = true;
-      if (mode === 'dragging') setMode('display');
-      syncModel();
-    }
-    else if (!ending.onBoard) orbit(object.style.transform);
+    if (ending.moved && mode === 'dragging') showDisplay();
+    else if (ending.moved || !ending.onBoard) orbit(object.style.transform);
     else if (mode === 'active') { activity();onTap(); }
     else activate();
   }
@@ -208,15 +200,15 @@ export function mountOledStage(root, board, { onPower, onApproach, onTap, onMode
       && event.target.closest('.pcb-cabinet, .pcb-cabinet-base');
     if (!onBoard && !onCabinet) return;
     if (event.target.closest('.pcb-key') || board.querySelector('[data-key-pressed]')) return;
-    const base = held ? object.style.transform : snapshot();
-    drag = {id:event.pointerId,origin:dragOrigin(event.clientX,event.clientY),base:new DOMMatrix(base),moved:false,next:base,onBoard};
+    const base = snapshot();
+    drag = {id:event.pointerId,x:event.clientX,y:event.clientY,base:new DOMMatrix(base),moved:false,next:base,onBoard};
     scene.setPointerCapture(event.pointerId);
     syncModel();
   }, true);
   scene.addEventListener('pointermove', event => {
     if (mode === 'active') activity();
     if (!drag || drag.id !== event.pointerId) return;
-    const [dx,dy] = drag.origin(event.clientX,event.clientY);
+    const dx = event.clientX-drag.x, dy = event.clientY-drag.y;
     if (!drag.moved) {
       if (Math.hypot(dx,dy) <= 5) return;
       drag.moved = true;
@@ -250,7 +242,7 @@ export function mountOledStage(root, board, { onPower, onApproach, onTap, onMode
     if (document.documentElement.dataset.inputMode === 'keyboard') activate();
   });
   reduced.addEventListener('change', () => {
-    if (!introduced || held) return;
+    if (!introduced) return;
     if (mode === 'display') orbit(reduced.matches && motion?.id === 'pcb-entrance' ? display : snapshot());
     else if (reduced.matches) motion?.finish();
   });

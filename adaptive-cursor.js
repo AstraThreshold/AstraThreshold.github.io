@@ -75,9 +75,9 @@ export function initAdaptiveCursor() {
     return { ...nearest, style };
   }
 
-  function pickTarget() {
-    if (modified || (pressed && !down?.control)) return null;
-    const hit = document.elementFromPoint(pointer.x, pointer.y)?.closest(controls);
+  function pickTarget(under = document.elementFromPoint(pointer.x, pointer.y)) {
+    if (modified || (pressed && !down?.control) || under?.closest('.board-viewport')) return null;
+    const hit = under?.closest(controls);
     if (hit && scope.contains(hit)) {
       const info = visibleRect(hit);
       if (info) return { element: hit, ...info };
@@ -94,8 +94,12 @@ export function initAdaptiveCursor() {
   }
 
   function destination() {
-    const choice = pickTarget();
+    const under = document.elementFromPoint(pointer.x, pointer.y);
+    const choice = pickTarget(under);
     markTarget(choice?.element || null);
+    if (under?.closest('.board-viewport[data-view="model"]')) {
+      return { x: pointer.x, y: pointer.y, width: 0, height: 0, radius: 0, mode: 'board', moving: false };
+    }
     if (!choice) return { x: pointer.x, y: pointer.y, width: 20, height: 20, radius: 10, mode: 'point', moving: false };
     let { rect } = choice;
     let moving = false;
@@ -130,7 +134,7 @@ export function initAdaptiveCursor() {
     let unsettled = false;
     for (const key of ['x', 'y', 'width', 'height', 'radius']) {
       const response = (key === 'x' || key === 'y') ? (target ? 52 : 24) : 56;
-      const amount = reducedMotion.matches ? 1 : 1 - Math.exp(-elapsed / response);
+      const amount = reducedMotion.matches || goal.mode === 'board' ? 1 : 1 - Math.exp(-elapsed / response);
       const difference = goal[key] - current[key];
       current[key] = Math.abs(difference) < .08 ? goal[key] : current[key] + difference * amount;
       if (Math.abs(goal[key] - current[key]) > .08) unsettled = true;
@@ -167,7 +171,7 @@ export function initAdaptiveCursor() {
   document.addEventListener('pointercancel', hide, { passive: true });
   document.addEventListener('pointerout', event => { if (!event.relatedTarget) hide(); }, { passive: true });
   document.addEventListener('dragstart', hide);
-  document.addEventListener('contextmenu', hide);
+  document.addEventListener('contextmenu', event => { if (!event.defaultPrevented) hide(); });
   document.addEventListener('keydown', event => {
     if (event.key === 'Tab' || event.key === 'Escape') hide();
     else if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) { modified = true; schedule(); }
