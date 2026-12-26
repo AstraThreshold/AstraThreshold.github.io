@@ -1,6 +1,7 @@
 import { fetchGithubSnapshot, validGithubSnapshot, githubUsername } from './github-stats.js';
 import { RollingCounter } from './rolling-counter.js';
 import { initGallery } from './gallery.js';
+import { initBoards } from './boards.js';
 import { initLogoGlow } from './logo-glow.js';
 import { initPixelMotion } from './pixel-motion.js';
 import { initAdaptiveCursor } from './adaptive-cursor.js';
@@ -114,6 +115,7 @@ let manualRefreshing = false;
 let language = inputRoot.lang === 'en' ? 'en' : 'zh';
 const theme = initTheme(() => language);
 const gallery = initGallery(() => language);
+const boards = initBoards(() => language);
 const oledPlayground = initOledPlayground(() => language);
 let snapshot = null;
 let fetching = false;
@@ -251,6 +253,9 @@ async function refreshStatistics({ animate = false, forceLive = false } = {}) {
 }
 
 function setLanguage(value) {
+  // Translated project descriptions above the current section change height.
+  const anchor = language !== value && sectionLinks.find(item => item.link === currentLink)?.section;
+  const previousTop = anchor && anchor.getBoundingClientRect().top;
   if (language !== value) {
     language = value === 'en' ? 'en' : 'zh';
     document.documentElement.lang = language === 'en' ? 'en' : 'zh-CN';
@@ -267,6 +272,7 @@ function setLanguage(value) {
     link.setAttribute('aria-label', language === 'en' ? `Enlarge ${title} image` : `查看 ${title} 大图`);
   });
   gallery.updateLanguage();
+  boards.updateLanguage();
   oledPlayground.updateLanguage();
   theme.updateLabel();
   backToTop.setAttribute('aria-label', language === 'en' ? 'Back to top' : '回到顶部');
@@ -283,6 +289,7 @@ function setLanguage(value) {
     refreshButton.title = language === 'en' ? 'Refresh public statistics' : '刷新公开统计';
     refreshButton.setAttribute('aria-label', refreshButton.title);
   }
+  if (anchor) window.scrollBy({ top: anchor.getBoundingClientRect().top - previousTop, behavior: 'instant' });
   syncBanner();
 }
 

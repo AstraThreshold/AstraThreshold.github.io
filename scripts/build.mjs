@@ -4,11 +4,12 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { validGithubSnapshot } from '../github-stats.js';
+import { boardAssets } from '../boards.js';
 import { pcbPreviewBounds } from '../simulator/tools/pcb-preview.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const output = path.join(root, 'dist');
-const required = ['index.html', 'styles.css', 'script.js', 'github-stats.js', 'rolling-counter.js', 'gallery.js', 'logo-glow.js', 'pixel-motion.js', 'adaptive-cursor.js', 'theme.js', 'oled-playground.js', 'oled-clock.js', 'oled-grid.js', 'oled-keys.js', 'oled-stage.js', 'oled-model.js', 'oled-playground.css'];
+const required = ['index.html', 'styles.css', 'script.js', 'github-stats.js', 'rolling-counter.js', 'gallery.js', 'boards.js', 'board-model.js', 'boards.css', 'logo-glow.js', 'pixel-motion.js', 'adaptive-cursor.js', 'theme.js', 'oled-playground.js', 'oled-clock.js', 'oled-grid.js', 'oled-keys.js', 'oled-stage.js', 'oled-model.js', 'oled-playground.css'];
 const optional = ['404.html', 'robots.txt', 'sitemap.xml', 'site.webmanifest', '.nojekyll'];
 const assetExtensions = new Set(['.svg', '.png', '.jpg', '.jpeg', '.webp', '.avif', '.gif', '.ico', '.woff', '.woff2', '.wasm']);
 let count = 0;
@@ -76,6 +77,7 @@ async function copyAssets(relative) {
   const info = await lstat(source);
   if (info.isSymbolicLink()) throw new Error(`Linked assets are not supported: ${relative}`);
   if (info.isDirectory()) {
+    if (relative === path.join('assets', 'boards')) return;
     for (const item of await readdir(source)) {
       if (!item.startsWith('.')) await copyAssets(path.join(relative, item));
     }
@@ -84,6 +86,7 @@ async function copyAssets(relative) {
   }
 }
 if (await exists(path.join(root, 'assets'))) await copyAssets('assets');
+for (const file of boardAssets()) await copy(path.join(root, file), path.join(output, file));
 // Loading an archive or a raw binary on page view opens download managers such as IDM.
 // Both the normal and compatibility paths are JSON data, including retries.
 const meshAsset = 'assets/simulator/astra-core-mesh.json';
