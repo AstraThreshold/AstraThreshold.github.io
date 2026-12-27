@@ -49,10 +49,10 @@ export function boardControls(viewport, art, model) {
     return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
   }
 
-  function end(id) {
+  function end(id, cancelled = false) {
     if (!pointers.delete(id)) return;
     if (viewport.hasPointerCapture(id)) viewport.releasePointerCapture(id);
-    if (rotate) model.endDrag();
+    if (rotate) model.endDrag(cancelled);
     rotate = null;
     if (pointers.size) {
       if (is3D()) rotate = model.startDrag(pointers.values().next().value);
@@ -65,7 +65,8 @@ export function boardControls(viewport, art, model) {
     }
   }
   function cancel() {
-    for (const id of pointers.keys()) end(id);
+    for (const id of pointers.keys()) end(id, true);
+    model.endDrag(true);
   }
   function reset() {
     cancel();
@@ -101,7 +102,7 @@ export function boardControls(viewport, art, model) {
     const p = point(event);
     pointers.set(event.pointerId, p);
     if (pointers.size === 2) {
-      model.endDrag();
+      model.endDrag(true);
       rotate = null;
       viewport.dataset.gesture = 'pinch';
       return;
@@ -135,7 +136,7 @@ export function boardControls(viewport, art, model) {
     }
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    viewport.addEventListener(type, event => end(event.pointerId));
+    viewport.addEventListener(type, event => end(event.pointerId, type !== 'pointerup'));
   }
   window.addEventListener('blur', cancel);
   viewport.addEventListener('wheel', event => {

@@ -1,8 +1,8 @@
-// Pick once per press. Test the same triangles that WebGL displays, including
+// Test the same triangles that WebGL displays, including
 // holes and component tops. Work in packed units (500 per mm) without making
 // per-triangle allocations or reading back the GPU depth buffer.
-export function boardHit(mesh, pose, eye, k, dx, dy) {
-  if (!mesh) return [0, 0, 0];
+export function boardHit(mesh, pose, eye, k, dx, dy, miss = [0, 0, 0]) {
+  if (!mesh) return miss;
   const { indices, vertices } = mesh;
   const p = new Int16Array(vertices.buffer, vertices.byteOffset, vertices.byteLength / 2);
   // Invert the orthonormal pose by transposing it. A point at t=1 is on
@@ -30,7 +30,7 @@ export function boardHit(mesh, pose, eye, k, dx, dy) {
     const t = (vx*qx + vy*qy + vz*qz) / det;
     if (t > 0 && t < closest) closest = t;
   }
-  if (!Number.isFinite(closest)) return [0, 0, 0];
+  if (!Number.isFinite(closest)) return miss;
   return [(ox + closest*rx) / 500, (oy + closest*ry) / 500, (oz + closest*rz) / 500];
 }
 
@@ -53,6 +53,75 @@ export function pinPivot(hit, base, eye, k, x, y) {
   };
 }
 
+const upright = [0, 0, 0, 1];
+
+function product([x, y, z, w], [a, b, c, d]) {
+  return [
+    w*a + x*d + y*c - z*b, w*b - x*c + y*d + z*a,
+    w*c + x*b - y*a + z*d, w*d - x*a - y*b - z*c
+  ];
+}
+
+// Same X-then-Y turn as the board, in quaternion form. The sphere can return
+// to eye space independently without changing the board pose or picked point.
+function gestureRotation(yaw, pitch) {
+  const x = Math.sin(pitch / 2), y = Math.sin(yaw / 2);
+  const a = Math.cos(pitch / 2), b = Math.cos(yaw / 2);
+  return [x*b, y*a, -x*y, a*b];
+}
+
+function smooth(t) {
+  const x = Math.min(1, Math.max(0, t));
+  return x*x*(3 - 2*x);
+}
+
+export function orbitGuide(hit) {
+  let delta = upright, rotation = upright;
+  let returnAt = -Infinity, fadeAt = Infinity;
+  const duration = 180;
+
+  function orientation(now, reduced) {
+    if (now < returnAt) return rotation;
+    if (reduced || now >= returnAt + duration) return upright;
+    // Spherical interpolation along the shorter arc to the camera.
+    const angle = Math.acos(Math.min(1, rotation[3]));
+    if (angle < 1e-6) return upright;
+    const arc = angle * (1 - smooth((now - returnAt) / duration));
+    const scale = Math.sin(arc) / Math.sin(angle);
+    return [rotation[0]*scale, rotation[1]*scale, rotation[2]*scale, Math.cos(arc)];
+  }
+
+  return {
+    hit,
+    get held() { return fadeAt === Infinity; },
+    move(yaw, pitch, now, reduced) {
+      const next = gestureRotation(yaw, pitch);
+      if (next.every((v, i) => v === delta[i])) return;
+      // Apply only the new movement to the visible orientation. This also
+      // handles resuming a drag halfway through a return to the camera.
+      const [x, y, z, w] = delta;
+      const step = product(next, [-x, -y, -z, w]);
+      const q = product(step, orientation(now, reduced));
+      const magnitude = Math.hypot(...q) * (q[3] < 0 ? -1 : 1);
+      rotation = q.map(v => v / magnitude);
+      delta = next;
+      returnAt = now + 110;
+    },
+    release(now) {
+      returnAt = Math.min(returnAt, now);
+      fadeAt = Math.max(now, returnAt + duration) + 125;
+    },
+    sample(now, reduced) {
+      if (!this.held && (reduced || now >= fadeAt + 145)) return null;
+      return {
+        rotation: orientation(now, reduced),
+        opacity: 1 - smooth((now - fadeAt) / 145),
+        animate: !this.held || now < returnAt + (reduced ? 0 : duration)
+      };
+    }
+  };
+}
+
 const vertex = `#version 300 es
 uniform vec3 pivot;
 uniform vec2 projection, offset;
@@ -69,72 +138,73 @@ const fragment = `#version 300 es
 precision highp float;
 in vec2 ray;
 uniform vec3 pivot;
-uniform vec2 motion;
-uniform float eye, radius, side;
+uniform vec4 rotation;
+uniform float eye, radius, side, opacity;
 out vec4 color;
 
-float arrow(vec2 p) {
-  float stem = max(abs(p.x - .362) - .211, abs(p.y) - .037);
-  float head = max(.524 - p.x, abs(p.y) * .91 + (p.x - .84) * .52);
-  return min(stem, head);
+float marking(vec2 p) {
+  // Four separate arc segments and four outward arrows.
+  vec2 a = abs(p);
+  float x = max(a.x, a.y), y = min(a.x, a.y);
+  float stem = max(abs(x - .445) - .137, y - .042);
+  float head = max(.565 - x, y * .82 + (x - .737) * .55);
+  float arc = max(abs(length(p) - .419) - .038, .13 - y);
+  return min(arc, min(stem, head));
 }
 
 void main() {
   vec3 dir = normalize(vec3(ray, -eye));
   vec3 toCenter = pivot - vec3(0.,0.,eye);
-  float along = dot(dir, toCenter);
-  vec3 radial = along * dir - toCenter;
+  vec3 radial = dot(dir, toCenter) * dir - toCenter;
   float chord = 1. - dot(radial,radial) / (radius * radius);
-  if (chord <= 0.) discard;
-  float facing = sqrt(chord);
+  // Keep derivatives defined across the silhouette, including helper pixels
+  // whose rays miss the sphere.
+  float facing = sqrt(max(0., chord));
   vec3 n = radial / radius - side * facing * dir;
   vec3 hit = pivot + n * radius;
-  // Match the PCB vertex shader's clip-space depth. Back glass is hidden by
-  // the board and tall packages may break the outline of the front glass.
+  // Use the PCB depth transform for both sides of the translucent sphere.
   gl_FragDepth = .5 - .75 * hit.z / (eye - hit.z);
-  vec2 p = radial.xy / radius;
-  float r = length(p);
-  float aa = max(.003, fwidth(r) * .72);
-  float edge = pow(1. - facing, 2.);
-  float coverage = smoothstep(0., aa * 3., chord);
-  float glow = pow(max(0., dot(n, normalize(vec3(-.42,.62,.78)))), 17.);
-  vec3 orange = mix(vec3(.98,.32,.025), vec3(1.,.67,.115), .38 + .34*n.y + .26*edge);
-  orange += glow * vec3(.21,.26,.24);
-  float alpha = .27 + .38*edge + .15*glow;
-  if (side < 0.) {
-    color = vec4(orange, (.12 + edge * .13) * coverage);
-    return;
-  }
 
-  // Four curved orbit marks surround the directional arrows on the glass.
-  vec2 q = abs(p);
-  float sweep = max(abs(r - .891) - .012, .212 - min(q.x,q.y));
-  vec2 a = q.x > q.y ? p.xy : p.yx;
-  float direction = q.x > q.y ? motion.x : motion.y;
-  float glyph = min(arrow(abs(a)), abs(r - .076) - .018);
-  float line = min(glyph, sweep);
-  float outline = 1. - smoothstep(.019 - aa, .019 + aa, line);
-  float ink = 1. - smoothstep(-aa, aa, line);
-  float lit = smoothstep(0., .85, sign(a.x) * direction);
-  vec3 mark = mix(vec3(1.,.75,.31), vec3(1.,1.,.89), .22 + .78*lit);
-  orange = mix(orange, vec3(.63,.24,.018), outline * .84);
-  orange = mix(orange, mark, ink);
-  alpha = mix(alpha, .98, max(ink, outline * .84));
-  color = vec4(orange, alpha * coverage);
+  // Undo the drag rotation before sampling the markings on the sphere.
+  // At rest the pole points at the eye, even for an off-centre pick.
+  vec3 v = n + 2. * cross(rotation.xyz, cross(rotation.xyz, n) - rotation.w * n);
+  vec3 pole = -normalize(toCenter);
+  vec3 right = normalize(vec3(pole.z, 0., -pole.x));
+  vec2 p = vec2(dot(v, right), dot(v, cross(pole, right)));
+  float r = length(p);
+  float glyph = marking(p);
+  float aa = clamp(.6 * fwidth(glyph), .002, .045);
+  float front = step(0., dot(v, pole));
+  float ink = front * (1. - smoothstep(-aa, aa, glyph));
+  float dotAA = clamp(.6 * fwidth(r), .002, .035);
+  float center = front * (1. - smoothstep(.067-dotAA, .067+dotAA, r));
+  float halo = front * exp(-pow(abs(r - .057) / .039, 2.));
+  float edge = 1. - facing;
+  float coverage = smoothstep(0., max(.002, fwidth(chord)), chord);
+  if (chord <= 0.) discard;
+  vec3 tint = vec3(.063, .049, .033);
+  float alpha = side > 0. ? .235 + .095*edge : .14 + .05*edge;
+  tint = mix(tint, vec3(1.,.92,.76), halo);
+  tint = mix(tint, vec3(1.,.714,.005), ink);
+  tint = mix(tint, vec3(1.,.59,.008), center);
+  float detail = max(ink, max(.88*halo, center));
+  alpha = mix(alpha, side > 0. ? 1. : .45, detail);
+  color = vec4(tint, alpha * coverage * opacity);
 }`;
 
 export function boardNavigator(gl, compile) {
   const { program, uniforms: u } = compile(gl, vertex, fragment,
-    ['pivot', 'motion', 'projection', 'offset', 'eye', 'radius', 'side']);
-  return (drag, pose, eye, k, w, h, x, y) => {
-    const [a, b, z] = worldPoint(pose, drag.hit);
-    const pixels = Math.min(82, Math.min(w, h) * .175);
+    ['pivot', 'rotation', 'opacity', 'projection', 'offset', 'eye', 'radius', 'side']);
+  return (hit, state, pose, eye, k, w, h, x, y) => {
+    const [a, b, z] = worldPoint(pose, hit);
+    const pixels = Math.min(106, Math.min(w, h) * .237);
     // Seat the glass just below the picked surface along the same view ray.
     // The screen-space tip stays fixed even on raised parts at high zoom.
     const sink = 1 + .2 * 2 * pixels / (k * eye);
     gl.useProgram(program);
     gl.uniform3f(u.pivot, a * sink, b * sink, eye + (z - eye) * sink);
-    gl.uniform2f(u.motion, drag.dx, -drag.dy);
+    gl.uniform4fv(u.rotation, state.rotation);
+    gl.uniform1f(u.opacity, state.opacity);
     gl.uniform1f(u.eye, eye);
     gl.uniform1f(u.radius, 2 * pixels * (1 - z / eye) * sink / k);
     gl.uniform2f(u.projection, k / w, k / h);

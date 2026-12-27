@@ -3,7 +3,7 @@ const nativeControls = 'input, textarea, select, [contenteditable]:not([contente
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const distance = (x, y, rect) => Math.hypot(Math.max(rect.left - x, 0, x - rect.right), Math.max(rect.top - y, 0, y - rect.bottom));
 
-export function initAdaptiveCursor() {
+export function initAdaptiveCursor(pointAtBoard) {
   const root = document.documentElement;
   const finePointer = matchMedia('(any-hover: hover) and (any-pointer: fine)');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -32,6 +32,7 @@ export function initAdaptiveCursor() {
   }
 
   function hide() {
+    if (cursor?.dataset.mode === 'board') pointAtBoard(null);
     active = false; initialized = false; pressed = false; down = null;
     cancelAnimationFrame(request); request = 0; previousTime = 0;
     markTarget(null);
@@ -97,7 +98,7 @@ export function initAdaptiveCursor() {
     const under = document.elementFromPoint(pointer.x, pointer.y);
     const choice = pickTarget(under);
     markTarget(choice?.element || null);
-    if (under?.closest('.board-viewport[data-view="model"]')) {
+    if (under?.closest('.board-viewport[data-view="model"]') && !under.matches('.is-loading')) {
       return { x: pointer.x, y: pointer.y, width: 0, height: 0, radius: 0, mode: 'board', moving: false };
     }
     if (!choice) return { x: pointer.x, y: pointer.y, width: 20, height: 20, radius: 10, mode: 'point', moving: false };
@@ -141,6 +142,8 @@ export function initAdaptiveCursor() {
     }
     Object.assign(cursor.style, { width: `${current.width}px`, height: `${current.height}px`, borderRadius: `${current.radius}px`,
       transform: `translate3d(${current.x - current.width / 2}px, ${current.y - current.height / 2}px, 0)` });
+    if (goal.mode === 'board') pointAtBoard(pointer);
+    else if (cursor.dataset.mode === 'board') pointAtBoard(null);
     cursor.dataset.mode = goal.mode;
     cursor.classList.toggle('is-pressed', pressed);
     cursor.classList.add('is-visible');
@@ -150,6 +153,9 @@ export function initAdaptiveCursor() {
 
   function move(event) {
     if (event.pointerType !== 'mouse' || !finePointer.matches || forcedColors.matches) { hide(); return; }
+    // The viewport captures middle-drag. Keep the custom cursor at the
+    // press while the camera consumes the physical mouse displacement.
+    if (event.type === 'pointermove' && event.target.closest?.('.board-viewport[data-view="model"][data-gesture="zoom"]')) return;
     if (event.clientX < 0 || event.clientX >= root.clientWidth || event.clientY < 0 || event.clientY >= innerHeight || event.target.closest?.(nativeControls)) { hide(); return; }
     pointer.x = event.clientX; pointer.y = event.clientY;
     modified = event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
@@ -158,6 +164,7 @@ export function initAdaptiveCursor() {
 
   document.addEventListener('pointermove', move, { passive: true });
   document.addEventListener('pointerdown', event => {
+    if (event.button === 1 && event.target.closest('.board-viewport[data-view="model"]')) move(event);
     if (event.button !== 0) return;
     move(event);
     if (!active) return;
@@ -167,7 +174,10 @@ export function initAdaptiveCursor() {
     down = { x: event.clientX, y: event.clientY, control: choice?.element || null };
     pressed = true; schedule();
   }, { passive: true });
-  document.addEventListener('pointerup', () => { pressed = false; schedule(); }, { passive: true });
+  document.addEventListener('pointerup', event => {
+    if (event.button === 1) move(event);
+    pressed = false; schedule();
+  }, { passive: true });
   document.addEventListener('pointercancel', hide, { passive: true });
   document.addEventListener('pointerout', event => { if (!event.relatedTarget) hide(); }, { passive: true });
   document.addEventListener('dragstart', hide);

@@ -516,7 +516,7 @@ html[lang=en] .entry-description { font-size: 15px; line-height: 1.7; }
 .project-preview:is(:hover,:focus-visible,[data-cursor-within]) .icon { opacity: 1; }
 .camera-project .entry-date { color: var(--accent); }
 .camera-study { background: #19191b url("assets/projects/aperture.svg") center / cover no-repeat; }
-.portfolio-sections > #work { margin-top: clamp(36px, 3.2vw, 54px); }
+.portfolio-sections > .content-section:first-child { margin-top: clamp(36px, 3.2vw, 54px); }
 .project-viewer {
   width: fit-content;
   max-width: min(960px, 94vw);
@@ -706,7 +706,7 @@ html:has(.project-viewer[open]) { overflow: hidden; }
     .profile-honors { margin-top: 10px; }
     .beijing { max-width: 264px; }
     .profile-stats { padding-block: 15px; }
-    .portfolio-sections > #work { margin-top: 32px; }
+    .portfolio-sections > .content-section:first-child { margin-top: 32px; }
     .identity-column > .oled-playground { margin-top: 6px; }
   }
   @media (max-height: 670px) {

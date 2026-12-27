@@ -93,7 +93,6 @@ identity.addEventListener('contextmenu', event => {
 });
 
 initLogoGlow();
-initAdaptiveCursor();
 
 /* Both languages remain in the HTML, including the no-JavaScript default. */
 const translations = [...document.querySelectorAll('[data-en]')].map(element => ({
@@ -116,6 +115,7 @@ let language = inputRoot.lang === 'en' ? 'en' : 'zh';
 const theme = initTheme(() => language);
 const gallery = initGallery(() => language);
 const boards = initBoards(() => language);
+initAdaptiveCursor(boards.point);
 const oledPlayground = initOledPlayground(() => language);
 let snapshot = null;
 let fetching = false;

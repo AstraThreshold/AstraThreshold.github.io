@@ -7,7 +7,7 @@ import { boardModel } from './board-model.js';
 const bare = (width, height) => [width, height, .8];
 export const catalog = [
   { name: 'neuron', id: 'neuron', size: '30.28 × 22.62', layers: 4, info: 'ESP32 · K210', model: [30.257, 22.595, 1.67] },
-  { name: '双路电机驱动板', en: 'Dual motor driver', id: 'foc', size: '41.28 × 64.90', layers: 4, info: 'FOC', model: [41.275, 64.897, 5.2] },
+  { name: '双路电机驱动板', en: 'Dual motor driver', id: 'foc', size: '41.28 × 64.90', layers: 4, info: 'FOC', model: [41.275, 64.897, 5.2], display: 'assets/boards/foc-display.webp' },
   { name: 'dreamView Core', id: 'dreamview', rev: '2.31', layers: 6, size: '44.45 × 28.25', model: bare(44.45, 28.25039) },
   { name: 'CoreBoard V2.01', id: 'coreboard', layers: 4, size: '45.40 × 27.81', model: bare(45.40225, 27.813) },
   { name: 'astra Core', id: 'astra', rev: '1.0', layers: 6, size: '36.45 × 26.29', model: bare(36.449, 26.289) },
@@ -29,6 +29,7 @@ export function views(board) {
 export function boardAssets() {
   return catalog.flatMap(board => [
     asset(board, 'model-mini'),
+    ...(board.display ? [board.display] : []),
     ...views(board).filter(mode => mode !== 'model').map(mode => asset(board, mode)),
     asset(board, 'front-tex'), asset(board, 'reverse-tex'), 'assets/boards/' + board.id + '-mesh.json'
   ]);
@@ -69,7 +70,7 @@ export function initBoards(language) {
     img.alt = '';
     img.loading = 'lazy';
     img.draggable = false;
-    img.src = asset(board, 'model-mini');
+    img.src = asset(board, 'model-mini') + new URL(import.meta.url).search;
     tile.append(img);
     button.append(tile);
     button.addEventListener('click', () => select(i));
@@ -123,6 +124,14 @@ export function initBoards(language) {
     reset.hidden = !isModel;
     reset.querySelector('span').textContent = zh('左键旋转 · 右键平移 · 中键缩放', 'Left to rotate · Right to pan · Middle to zoom');
     canvas.setAttribute('aria-label', title(board) + zh(' 三维模型，左键或方向键旋转，右键平移，按住中键上下拖动缩放，双击重置', ' 3D model. Left-drag or use arrows to rotate, right-drag to pan, middle-drag vertically to zoom. Double-click to reset.'));
+    if (!isModel) {
+      const source = asset(board, view);
+      image.alt = [title(board), board.rev && 'Rev. ' + board.rev, labels[view] || view.toUpperCase()].filter(Boolean).join(' · ');
+      if (image.getAttribute('src') !== source) {
+        art.classList.add('is-loading');
+        image.src = source;
+      }
+    }
     if (viewport.dataset.board !== board.id || viewport.dataset.view !== view) {
       const previous = viewport.dataset.view;
       const fromLayer = viewport.dataset.board === board.id && previous !== 'model';
@@ -130,19 +139,14 @@ export function initBoards(language) {
       viewport.dataset.board = board.id;
       viewport.dataset.view = view;
       art.hidden = isModel && !toModel;
+      canvas.inert = !isModel;
       if (!fromLayer || (isModel && !toModel)) zoom.reset();
+      if (!isModel) return model.showLayer(board, image, view === 'back');
       // Keep the previous plate in place until the WebGL resources are ready.
-      model.set(isModel ? board : null, toModel ? {
+      model.set(board, toModel ? {
         image, back: previous === 'back',
         finish() { art.hidden = true; zoom.reset(); }
       } : null);
-    }
-    if (isModel) return;
-    const source = asset(board, view);
-    image.alt = [title(board), board.rev && 'Rev. ' + board.rev, labels[view] || view.toUpperCase()].filter(Boolean).join(' · ');
-    if (image.getAttribute('src') !== source) {
-      art.classList.add('is-loading');
-      image.src = source;
     }
   }
 
@@ -186,5 +190,5 @@ export function initBoards(language) {
     }
   });
 
-  return { updateLanguage };
+  return { updateLanguage, point: model.point };
 }

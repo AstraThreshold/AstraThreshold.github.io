@@ -9,7 +9,7 @@ import { pcbPreviewBounds } from '../simulator/tools/pcb-preview.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const output = path.join(root, 'dist');
-const required = ['index.html', 'styles.css', 'script.js', 'github-stats.js', 'rolling-counter.js', 'gallery.js', 'boards.js', 'board-model.js', 'board-rotation.js', 'board-controls.js', 'board-navigator.js', 'boards.css', 'logo-glow.js', 'pixel-motion.js', 'adaptive-cursor.js', 'theme.js', 'oled-playground.js', 'oled-clock.js', 'oled-grid.js', 'oled-keys.js', 'oled-stage.js', 'oled-model.js', 'oled-playground.css'];
+const required = ['index.html', 'styles.css', 'script.js', 'github-stats.js', 'rolling-counter.js', 'gallery.js', 'boards.js', 'board-model.js', 'board-rotation.js', 'board-controls.js', 'board-navigator.js', 'board-pointer.js', 'boards.css', 'logo-glow.js', 'pixel-motion.js', 'adaptive-cursor.js', 'theme.js', 'oled-playground.js', 'oled-clock.js', 'oled-grid.js', 'oled-keys.js', 'oled-stage.js', 'oled-model.js', 'oled-playground.css'];
 const optional = ['404.html', 'robots.txt', 'sitemap.xml', 'site.webmanifest', '.nojekyll'];
 const assetExtensions = new Set(['.svg', '.png', '.jpg', '.jpeg', '.webp', '.avif', '.gif', '.ico', '.woff', '.woff2', '.wasm']);
 let count = 0;
@@ -86,7 +86,13 @@ async function copyAssets(relative) {
   }
 }
 if (await exists(path.join(root, 'assets'))) await copyAssets('assets');
-for (const file of boardAssets()) await copy(path.join(root, file), path.join(output, file));
+const modelVersion = createHash('sha256');
+for (const file of boardAssets()) {
+  await copy(path.join(root, file), path.join(output, file));
+  if (/-((front|reverse)-tex|mesh|display|model-mini)\./.test(file)) {
+    modelVersion.update(await readFile(path.join(output, file)));
+  }
+}
 // Loading an archive or a raw binary on page view opens download managers such as IDM.
 // Both the normal and compatibility paths are JSON data, including retries.
 const meshAsset = 'assets/simulator/astra-core-mesh.json';
@@ -112,7 +118,7 @@ for (const name of ['modern', 'lite']) {
     throw new Error(`OLED engine ${name} does not match its checked-in manifest; rebuild with simulator/build.py.`);
   }
 }
-const moduleVersion = createHash('sha256').update(moduleContents.join('\0')).update(engineManifestText).digest('hex').slice(0, 12);
+const moduleVersion = createHash('sha256').update(moduleContents.join('\0')).update(engineManifestText).update(modelVersion.digest()).digest('hex').slice(0, 12);
 for (let i = 0; i < modules.length; i++) {
   const code = moduleContents[i].replace(/(\bfrom\s*)(['"])(\.\/[^'"?]+\.js)\2/g, (_match, before, quote, file) => `${before}${quote}${file}?v=${moduleVersion}${quote}`);
   await writeFile(path.join(output, modules[i]), code);

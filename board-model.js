@@ -1,5 +1,6 @@
-import { boardHit, boardNavigator, pinPivot } from './board-navigator.js';
-import { boardView, displayPose, dragPose } from './board-rotation.js';
+import { boardHit, boardNavigator, orbitGuide, pinPivot } from './board-navigator.js';
+import { boardPointer } from './board-pointer.js';
+import { boardView, displayPose, dragAngles, dragPose, posePath } from './board-rotation.js';
 
 // The STEP assemblies and bare boards share the same Gerber textures.
 const vertex = `#version 300 es
@@ -7,18 +8,22 @@ layout(location=0) in vec3 position;
 layout(location=1) in vec4 finish;
 uniform mat3 pose;
 uniform vec2 size, projection, offset;
-uniform float eye, perspective;
+uniform float eye, perspective, layoutWeight;
 out vec3 world;
 out vec2 uv;
 out vec4 surface;
 void main() {
   vec3 local = position * .002;
   uv = vec2(.5) + local.xy / size * vec2(1., -1.);
-  world = pose * local;
+  // Collapse the component heights as the copper artwork takes over.
+  world = pose * vec3(local.xy, local.z * (1. - .998 * layoutWeight));
   surface = finish;
   if (finish.a > .99) {
     if (abs(local.z) < .15) surface = vec4(.45, .34, .21, .0);
     else surface.a = local.z > 0. ? 1. : 2.;
+  } else if (finish.a > .92) {
+    // Solder uses the RGB bytes for smooth, board-local vertex normals.
+    surface.rgb = pose * (finish.rgb * 2. - 1.);
   }
   float depth = eye - world.z * perspective;
   gl_Position = vec4(world.xy * projection * eye + offset * depth, -world.z * 1.5, depth);
@@ -26,13 +31,39 @@ void main() {
 
 const fragment = `#version 300 es
 precision highp float;
-uniform sampler2D front, reverse, layoutMap;
+uniform sampler2D front, reverse, layoutMap, displayMap;
 uniform float eye, layoutWeight;
 uniform vec2 layoutScale;
 in vec3 world;
 in vec2 uv;
 in vec4 surface;
 out vec4 result;
+
+vec3 oled(vec2 glass) {
+  // The bitmap is the native one-bit 128 x 64 panel. Only the active
+  // area emits. The glass around it extends by 16 columns and 11 rows.
+  vec2 size = vec2(textureSize(displayMap, 0));
+  vec2 cell = glass * (size + vec2(32., 22.)) - vec2(16., 11.);
+  vec2 delta = fract(cell) - .5;
+  vec2 dx = dFdx(cell), dy = dFdy(cell);
+  vec2 pixel = max(abs(dx) + abs(dy), vec2(.001));
+  float footprint = max(pixel.x, pixel.y);
+  // Resolve square emitters when zoomed in and integrate them below
+  // screen-pixel size to avoid moire while tilting the assembly.
+  float farView = smoothstep(.28, .8, footprint);
+  vec2 sampleAt = (cell - delta * (1. - farView)) / size;
+  float bit = textureGrad(displayMap, sampleAt, dx / size, dy / size).r;
+  vec2 aa = min(pixel * .55, vec2(.34));
+  vec2 square = 1. - smoothstep(.406 - aa, .406 + aa, abs(delta));
+  float intensity = bit * mix(square.x * square.y, .78, farView);
+  vec2 margin = min(cell, size - cell);
+  float inside = min(margin.x / pixel.x, margin.y / pixel.y);
+  float halo = textureLod(displayMap, cell / size, 1.3).r;
+  vec3 light = cell.y < 32. ? vec3(.69, .83, 1.) : vec3(.94, 1., 1.14);
+  vec3 glow = vec3(.045, .082, .23) * halo * smoothstep(-2., .5, min(margin.x, margin.y));
+  return vec3(.046,.055,.094) + glow + light * intensity * smoothstep(-.5, .5, inside);
+}
+
 void main() {
   vec3 n = normalize(cross(dFdx(world), dFdy(world)));
   vec3 v = normalize(vec3(0., 0., eye) - world);
@@ -40,6 +71,11 @@ void main() {
   vec3 halfVector = normalize(v + light);
   vec3 base = surface.rgb;
   float metal = surface.a;
+  bool solder = metal > .92 && metal < .95;
+  if (solder) {
+    n = normalize(surface.rgb);
+    base = vec3(.55, .575, .58);
+  }
   if (surface.a > .95) {
     if (surface.a > 1.005 && surface.a < 1.995) {
       base = vec3(.49, .36, .2);
@@ -57,8 +93,25 @@ void main() {
   vec3 color = base * (diffuse + .04 * metal) + shine * mix(vec3(1.),base,metal * .55);
   vec3 reflection = mix(vec3(.85,.92,1.),base,metal * .8);
   color += (.045 + metal * .18) * (panel + edge) * reflection;
+  if (solder) {
+    // A broad reflection and two narrower softbox glints follow the fillet.
+    float band = dot(r, normalize(vec3(.32, .89, .34)));
+    float bright = 1. - smoothstep(.016, .23, abs(band - .59));
+    float rim = 1. - smoothstep(.01, .16, abs(band + .47));
+    float room = smoothstep(-.7, .8, r.y);
+    vec3 ambient = mix(vec3(.29, .335, .33), vec3(.625, .65, .68), room);
+    float strip = 1. - smoothstep(.05, .37, abs(r.x + .32*r.z + .035));
+    color = ambient - .155*strip + .39*bright + .33*rim + .13*edge + .6*shine;
+  }
   float grain = fract(sin(dot(floor(uv*1750.),vec2(12.9898,78.233))) * 43758.5453);
   color += (grain - .5) * .035;
+  if (metal > .89 && metal < .91) {
+    // The panel carries its own UVs. Emission is independent of the
+    // board lighting, with a soft reflection on the cover glass.
+    vec3 screen = oled(surface.rg);
+    float gloss = 1. - smoothstep(.07, .38, abs(r.x - .37*r.y + .45));
+    color = screen + vec3(.82, .92, 1.) * (.05*gloss + .14*edge + .07*shine);
+  }
   if (layoutWeight > 0.) {
     vec2 coord = .5 + (uv - .5) * layoutScale;
     color = mix(color, texture(layoutMap, coord).rgb, layoutWeight);
@@ -87,7 +140,17 @@ async function geometry(path) {
   if (!response.ok) throw Error('Board mesh ' + response.status);
   const { triangles, data } = await response.json();
   const compressed = Uint8Array.from(atob(data), c => c.charCodeAt(0));
-  const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
+  // Explicit chunk boundaries avoid a WebKit inflate crash on the
+  // populated boards. Each view shares the original compressed buffer.
+  const chunk = 64 * 1024;
+  const stream = new ReadableStream({
+    start(controller) {
+      for (let i = 0; i < compressed.length; i += chunk) {
+        controller.enqueue(compressed.subarray(i, i + chunk));
+      }
+      controller.close();
+    }
+  }).pipeThrough(new DecompressionStream('gzip'));
   const raw = await new Response(stream).arrayBuffer();
   // Packed indices followed by three int16 coordinates and RGBA per vertex.
   return { indices: new Uint32Array(raw, 0, triangles * 3), vertices: new Uint8Array(raw, triangles * 12) };
@@ -105,58 +168,112 @@ function ease(t) {
   return x*x*(3 - 2*x);
 }
 
+function flight(from, to, outgoing) {
+  const rotate = posePath(from.pose, to.pose);
+  let start;
+  return {
+    outgoing,
+    sample(now, reduced) {
+      start ??= now;
+      const t = reduced ? 1 : Math.min(1, (now - start) / 650);
+      if (t >= 1) return to;
+      const p = ease(t);
+      const blend = key => from[key] + (to[key] - from[key]) * p;
+      const ink = ease(outgoing ? (t - .4) / .55 : t / .55);
+      return {
+        pose: rotate(p), k: blend('k'), x: blend('x'), y: blend('y'),
+        perspective: blend('perspective'), weight: from.weight + (to.weight - from.weight) * ink
+      };
+    },
+    to
+  };
+}
+
 export function boardModel(canvas, unavailable) {
-  let gl, program, uniforms, textures, geometryBuffer, navigator, drag;
+  let gl, program, uniforms, textures, geometryBuffer, navigator, guide;
+  let drawPointer, pointer;
   let selected, loaded, pose, frame, scale = 1, tx = 0, ty = 0;
   let visible = false;
-  let transition;
+  let transition, lastFrame;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const resources = new Map();
 
   function reset() {
+    guide = null;
+    interrupt();
     if (!selected) return;
-    transition?.finish?.();
-    transition = null;
     pose = displayPose(selected.model);
     schedule();
   }
 
-  // Project the selected Gerber onto the mesh before tilting it. The first
-  // frame matches the actual image rectangle, including a zoomed or cropped
-  // view. The 4 px plotting margin lies outside the physical outline.
-  function beginTransition() {
-    const { image, back, finish } = transition;
+  function hideModel() {
+    transition = lastFrame = guide = pointer = selected = null;
+    canvas.hidden = true;
+  }
+
+  // Match the actual plate, including pan and zoom. The 4 px plotting
+  // margin lies outside the physical outline. Bottom plots face the viewer.
+  function plateFrame(image, back, box) {
     const rect = image.getBoundingClientRect();
-    const crop = image.parentElement.getBoundingClientRect();
+    if (!rect.width || !image.naturalWidth) return null;
     const sx = 1 - 8 / image.naturalWidth, sy = 1 - 8 / image.naturalHeight;
-    if (!rect.width || !image.naturalWidth || reduced.matches) {
-      transition = null;
-      pose = displayPose(selected.model, 1, back);
-      finish();
-      return;
-    }
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, textures[2]);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.uniform1i(uniforms.layoutMap, 2);
     gl.uniform2f(uniforms.layoutScale, back ? -sx : sx, sy);
-    finish();
-    const box = canvas.getBoundingClientRect();
-    transition = {
-      start: performance.now(), back,
-      fit: 2 * rect.width * sx / selected.model[0],
-      dx: rect.left + rect.width / 2 - box.left - box.width / 2,
-      dy: rect.top + rect.height / 2 - box.top - box.height / 2,
-      clip: [crop.left - box.left, box.bottom - crop.bottom, box.right - crop.right, crop.top - box.top]
+    return {
+      pose: displayPose(selected.model, 0, back), perspective: 0, weight: 1,
+      k: 2 * rect.width * sx / selected.model[0],
+      x: rect.left + rect.width / 2 - box.left - box.width / 2,
+      y: rect.top + rect.height / 2 - box.top - box.height / 2
     };
+  }
+
+  function modelFrame(box) {
+    const { fit } = boardView(selected.model, box.width, box.height);
+    return { pose, perspective: 1, weight: 0, k: fit * scale, x: tx, y: ty };
+  }
+
+  function enterModel(source, box, from) {
+    const back = source?.back;
+    transition = null;
+    source?.finish();
+    pose = displayPose(selected.model, 1, back);
+    if (from && !reduced.matches) transition = flight(from, modelFrame(box), false);
+  }
+
+  async function showLayer(board, image, back) {
+    pointer = guide = null;
+    if (selected !== board || !lastFrame || !visible || !gl || reduced.matches) return hideModel();
+    // Keep the current frame until the selected layer decodes. Switching
+    // layers or reversing direction invalidates this pending operation.
+    const pending = transition = { outgoing: true, waiting: true };
+    try {
+      await image.decode();
+    } catch {
+      if (transition === pending) hideModel();
+      return;
+    }
+    if (transition !== pending) return;
+    const to = plateFrame(image, back, canvas.getBoundingClientRect());
+    if (!to || !visible) return hideModel();
+    transition = flight(lastFrame, to, true);
+    schedule();
   }
 
   function draw() {
     frame = 0;
-    if (!selected || loaded !== selected || !visible || canvas.hidden) return;
-    if (transition?.image) beginTransition();
-    const { width: w, height: h } = canvas.getBoundingClientRect();
+    if (!selected || loaded !== selected || !visible || canvas.hidden || transition?.waiting) return;
+    const box = canvas.getBoundingClientRect();
+    if (transition?.image) {
+      const { image, back } = transition;
+      enterModel(transition, box, !reduced.matches && plateFrame(image, back, box));
+    }
+    const { width: w, height: h } = box;
     if (!w || !h) return;
     const ratio = Math.min(2.5, Math.max(1.6, devicePixelRatio), 2600 / Math.max(w,h));
     const width = Math.round(w * ratio), height = Math.round(h * ratio);
@@ -165,24 +282,12 @@ export function boardModel(canvas, unavailable) {
       canvas.height = height;
     }
     const [sx, sy] = selected.model;
-    const { eye, fit } = boardView(selected.model, w, h);
-    let perspective = 1, weight = 0, k = fit * scale, x = tx, y = ty;
+    const { eye } = boardView(selected.model, w, h);
+    lastFrame = transition ? transition.sample(performance.now(), reduced.matches) : modelFrame(box);
+    const { perspective, weight, k, x, y } = lastFrame;
+    pose = lastFrame.pose;
     gl.viewport(0, 0, width, height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    if (transition) {
-      const t = reduced.matches ? 1 : Math.min(1, (performance.now() - transition.start) / 680);
-      perspective = ease((t - .04) / .96);
-      weight = 1 - ease(t / .58);
-      k = transition.fit + (k - transition.fit) * perspective;
-      x += (transition.dx - x) * (1 - perspective);
-      y += (transition.dy - y) * (1 - perspective);
-      pose = displayPose(selected.model, perspective, transition.back);
-      const [l,b,r,u] = transition.clip.map(v => Math.max(0, Math.floor(v * ratio * (1 - ease(t / .6)))));
-      gl.enable(gl.SCISSOR_TEST);
-      gl.scissor(l, b, Math.max(0,width-l-r), Math.max(0,height-b-u));
-      if (t < 1) schedule();
-      else transition = null;
-    }
     gl.uniformMatrix3fv(uniforms.pose, false, pose);
     gl.uniform2f(uniforms.size, sx, sy);
     gl.uniform2f(uniforms.offset, 2 * x / w, -2 * y / h);
@@ -191,9 +296,22 @@ export function boardModel(canvas, unavailable) {
     gl.uniform1f(uniforms.layoutWeight, weight);
     gl.uniform1f(uniforms.eye, eye);
     gl.drawElements(gl.TRIANGLES, geometryBuffer.indices.length, gl.UNSIGNED_INT, 0);
-    gl.disable(gl.SCISSOR_TEST);
-    if (drag) {
-      navigator(drag, pose, eye, k, w, h, x, y);
+    if (transition) {
+      if (lastFrame !== transition.to) schedule();
+      else if (transition.outgoing) return hideModel();
+      else transition = null;
+    }
+    const state = guide?.sample(performance.now(), reduced.matches);
+    if (state) {
+      navigator(guide.hit, state, pose, eye, k, w, h, x, y);
+      if (state.animate) schedule();
+    } else {
+      guide = null;
+    }
+    if (pointer && !guide?.held && !transition) {
+      drawPointer(pointer, geometryBuffer, pose, eye, k, box, x, y);
+    }
+    if (state || pointer) {
       gl.useProgram(program);
     }
     canvas.classList.remove('is-loading');
@@ -205,8 +323,9 @@ export function boardModel(canvas, unavailable) {
     gl = canvas.getContext('webgl2', { antialias: true, alpha: true, preserveDrawingBuffer: true });
     if (!gl || !window.DecompressionStream) throw Error('WebGL 2 or gzip unavailable');
     ({ program, uniforms } = compile(gl, vertex, fragment,
-      ['pose','size','projection','offset','eye','front','reverse','perspective','layoutWeight','layoutMap','layoutScale']));
+      ['pose','size','projection','offset','eye','front','reverse','perspective','layoutWeight','layoutMap','layoutScale','displayMap']));
     navigator = boardNavigator(gl, compile);
+    drawPointer = boardPointer(gl, compile);
     gl.useProgram(program);
     gl.enable(gl.DEPTH_TEST);
     const positions = gl.createBuffer();
@@ -217,7 +336,7 @@ export function boardModel(canvas, unavailable) {
     gl.enableVertexAttribArray(1);
     gl.vertexAttribPointer(0, 3, gl.SHORT, false, 10, 0);
     gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 10, 6);
-    textures = [gl.createTexture(), gl.createTexture(), gl.createTexture()];
+    textures = Array.from({ length: 4 }, () => gl.createTexture());
     gl.uniform1i(uniforms.front, 0);
     gl.uniform1i(uniforms.reverse, 1);
   }
@@ -229,9 +348,12 @@ export function boardModel(canvas, unavailable) {
       if (!gl) prepare();
       if (!resources.has(board)) {
         const prefix = 'assets/boards/' + board.id;
+        const version = new URL(import.meta.url).search;
         if (resources.size >= 2) resources.delete(resources.keys().next().value);
         resources.set(board, Promise.all([
-          geometry(prefix + '-mesh.json' + new URL(import.meta.url).search), artwork(prefix + '-front-tex.webp'), artwork(prefix + '-reverse-tex.webp')
+          geometry(prefix + '-mesh.json' + version),
+          artwork(prefix + '-front-tex.webp' + version), artwork(prefix + '-reverse-tex.webp' + version),
+          ...(board.display ? [artwork(board.display + version)] : [])
         ]));
       }
       const [mesh, ...images] = await resources.get(board);
@@ -239,9 +361,12 @@ export function boardModel(canvas, unavailable) {
       gl.bufferData(gl.ARRAY_BUFFER, mesh.vertices, gl.STATIC_DRAW);
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
       geometryBuffer = mesh;
+      gl.uniform1i(uniforms.displayMap, board.display ? 3 : 0);
       images.forEach((image, i) => {
-        gl.activeTexture(gl.TEXTURE0 + i);
-        gl.bindTexture(gl.TEXTURE_2D, textures[i]);
+        const slot = i === 2 ? 3 : i; // Unit 2 holds the transitioning Gerber.
+        gl.activeTexture(gl.TEXTURE0 + slot);
+        gl.bindTexture(gl.TEXTURE_2D, textures[slot]);
+        if (slot === 3) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -262,13 +387,20 @@ export function boardModel(canvas, unavailable) {
   new ResizeObserver(schedule).observe(canvas);
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
+    guide = null;
+    if (transition?.outgoing) hideModel();
     gl = loaded = geometryBuffer = null;
     canvas.classList.add('is-loading');
   });
   canvas.addEventListener('webglcontextrestored', load);
   function interrupt() {
+    if (guide && !guide.held) {
+      guide = null;
+      schedule();
+    }
     if (!transition) return;
-    transition?.finish?.();
+    if (transition.outgoing) return hideModel();
+    transition.finish?.();
     transition = null;
     schedule();
   }
@@ -279,21 +411,18 @@ export function boardModel(canvas, unavailable) {
     const { eye, fit } = boardView(selected.model, rect.width, rect.height);
     const hit = boardHit(loaded === selected && geometryBuffer, pose, eye, fit * scale, point.x - tx, point.y - ty);
     const pinned = pinPivot(hit, pose, eye, fit * scale, tx, ty);
-    drag = { hit, dx: 0, dy: 0 };
+    guide = orbitGuide(hit);
     schedule();
     return next => {
-      if (!drag) return;
-      const dx = next.x - point.x, dy = next.y - point.y;
-      const distance = Math.max(1, Math.hypot(dx, dy));
-      drag.dx = dx / distance;
-      drag.dy = dy / distance;
+      if (!guide?.held) return;
+      guide.move(...dragAngles(point, next), performance.now(), reduced.matches);
       pose = rotate(next);
       return pinned(pose);
     };
   }
   canvas.addEventListener('keydown', event => {
     const delta = { ArrowLeft: [-24,0], ArrowRight: [24,0], ArrowUp: [0,-24], ArrowDown: [0,24] }[event.key];
-    if (!delta || drag) return;
+    if (!delta || guide?.held || transition?.outgoing) return;
     event.preventDefault();
     event.stopPropagation();
     interrupt();
@@ -302,19 +431,35 @@ export function boardModel(canvas, unavailable) {
   });
   return {
     set(board, source) {
-      if (board === selected) return;
-      transition = null;
-      drag = null;
+      if (board === selected && transition?.outgoing) {
+        enterModel(source, canvas.getBoundingClientRect(), lastFrame);
+        schedule();
+        return;
+      }
+      lastFrame = guide = null;
       selected = board;
-      canvas.hidden = !board;
-      if (!board) return;
+      canvas.hidden = false;
       canvas.classList.add('is-loading');
       pose = displayPose(board.model);
       transition = source;
       load();
     },
-    startDrag, reset, interrupt,
-    endDrag() { drag = null; schedule(); },
+    showLayer, startDrag, reset, interrupt,
+    endDrag(cancelled) {
+      if (!guide) return;
+      if (cancelled || reduced.matches) guide = null;
+      else guide.release(performance.now());
+      schedule();
+    },
+    point(at) {
+      if (!at && !pointer) return;
+      pointer = at;
+      // Pointer positions arrive in the adaptive cursor's animation frame.
+      // Use that same frame when the camera has no pending redraw.
+      if (guide?.held || frame) return;
+      if (at) draw();
+      else schedule();
+    },
     zoom(factor, x, y) { scale = factor; tx = x; ty = y; schedule(); }
   };
 }

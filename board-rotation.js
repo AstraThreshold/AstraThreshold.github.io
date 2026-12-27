@@ -1,8 +1,12 @@
 // Match the display cabinet's drag sensitivity in degrees per CSS pixel.
 // The WebGL display uses +Y up, while the cabinet uses CSS +Y down.
-export function dragPose(base, start) {
+export function dragAngles(start, point) {
   const rad = Math.PI / 180;
-  return point => turn(base, (point.x - start.x) * .45 * rad, (point.y - start.y) * .35 * rad);
+  return [(point.x - start.x) * .45 * rad, (point.y - start.y) * .35 * rad];
+}
+
+export function dragPose(base, start) {
+  return point => turn(base, ...dragAngles(start, point));
 }
 
 // Apply X and then Y to the pointer-down pose, as in DOMMatrix.rotate(x,y,0).
@@ -33,4 +37,38 @@ export function boardView([width, height, halfDepth], w, h) {
   // nor the zoom depends on the current pose.
   const radius = Math.hypot(width / 2, height / 2, halfDepth);
   return { eye, fit: Math.min(w, h) * Math.sqrt(1 - (radius / eye) ** 2) / radius };
+}
+
+// Shortest rigid rotation between two column-major poses. Interpolating
+// matrix entries directly would shrink the PCB as it turns edge-on.
+export function posePath(from, to) {
+  const relative = (i, j) => to[i]*from[j] + to[i+3]*from[j+3] + to[i+6]*from[j+6];
+  const skew = [relative(2,1)-relative(1,2), relative(0,2)-relative(2,0), relative(1,0)-relative(0,1)];
+  const trace = relative(0,0) + relative(1,1) + relative(2,2);
+  const angle = Math.atan2(Math.hypot(...skew), trace - 1);
+  if (angle < 1e-8) return () => to;
+  let axis = skew;
+  if (Math.PI - angle < 1e-5) {
+    // The skew vanishes for a half turn. Recover the axis from R + R^T.
+    const diagonal = [relative(0,0), relative(1,1), relative(2,2)];
+    const i = diagonal.indexOf(Math.max(...diagonal));
+    axis = diagonal.map((_, j) => relative(i,j) + relative(j,i) - (j === i ? trace - 1 : 0));
+    if (skew[i] < 0) axis = axis.map(v => -v);
+  }
+  const length = Math.hypot(...axis);
+  const [x, y, z] = axis.map(v => v / length);
+  return t => {
+    if (t <= 0) return from;
+    if (t >= 1) return to;
+    const c = Math.cos(t * angle), s = Math.sin(t * angle);
+    const matrix = from.slice();
+    for (let i = 0; i < 9; i += 3) {
+      const a = from[i], b = from[i+1], d = from[i+2];
+      const dot = (x*a + y*b + z*d) * (1 - c);
+      matrix[i] = c*a + s*(y*d - z*b) + x*dot;
+      matrix[i+1] = c*b + s*(z*a - x*d) + y*dot;
+      matrix[i+2] = c*d + s*(x*b - y*a) + z*dot;
+    }
+    return matrix;
+  };
 }

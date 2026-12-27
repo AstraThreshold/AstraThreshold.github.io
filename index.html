@@ -84,8 +84,8 @@
     <div class="site-header shell">
       <a class="brand" href="#" aria-label="WoooLAB"><img src="assets/brand/wooolab-dark.svg" width="120" height="14" alt="WoooLAB"></a>
       <nav aria-label="导航" data-nav>
-        <a href="#work"><span data-en="Work">作品</span></a>
         <a href="#boards"><span>PCB</span></a>
+        <a href="#work"><span data-en="Work">作品</span></a>
         <a href="#experience"><span data-en="Experience">实习</span></a>
         <a href="#recognition"><span data-en="Honors">荣誉</span></a>
         <a href="#gallery"><span data-en="Photos">照片</span></a>
@@ -281,6 +281,45 @@
         </script>
       </aside>
       <div class="portfolio-sections">
+        <section id="boards" class="content-section" aria-labelledby="boards-title">
+          <div class="board-book">
+            <div class="section-heading">
+              <h2 data-en="PCB portfolio" id="boards-title">PCB 作品集</h2>
+              <span class="section-rule"></span>
+              <div class="board-pager">
+                <button type="button" data-board-prev aria-label="上一件"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></button>
+                <span class="board-count"></span>
+                <button type="button" data-board-next aria-label="下一件"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"/></svg></button>
+              </div>
+            </div>
+            <figure class="board-plate">
+              <div class="board-stage">
+                <div class="board-viewport">
+                  <div class="board-art">
+                    <img src="assets/boards/neuron-model-mini.webp" loading="lazy" decoding="async" draggable="false" alt="neuron 核心板，ESP32 与 K210">
+                  </div>
+                  <canvas class="board-model" hidden tabindex="0" role="img"></canvas>
+                </div>
+                <button type="button" data-board-reset hidden>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>
+                  <span></span>
+                </button>
+                <div class="board-views" role="group" aria-label="视图"></div>
+                <div class="board-tools">
+                  <button type="button" data-board-out aria-label="缩小"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+                  <button type="button" data-board-fit aria-label="还原大小">100%</button>
+                  <button type="button" data-board-in aria-label="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+                </div>
+              </div>
+              <figcaption class="board-caption" aria-live="polite" aria-atomic="true">
+                <h3 class="board-name">neuron</h3>
+                <div class="board-specs">ESP32 · K210</div>
+              </figcaption>
+            </figure>
+            <div class="board-index" role="group" aria-label="选择作品"></div>
+          </div>
+        </section>
+
         <section id="work" class="content-section" aria-labelledby="work-title">
           <div class="section-heading"><h2 data-en="Selected work" id="work-title">个人作品</h2><span class="section-rule"></span></div>
           <div class="project-list">
@@ -357,45 +396,6 @@
             </article>
           </div>
           <div class="section-footnote"><span id="project-stats-date" data-en="GitHub figures checked in Dec 2026.">GitHub 数据核对于 2026.12。</span><a href="https://github.com/AstraThreshold?tab=repositories" target="_blank" rel="noopener noreferrer"><span data-en="All repositories">全部项目</span> <span class="link-arrow" aria-hidden="true">↗</span></a></div>
-        </section>
-
-        <section id="boards" class="content-section" aria-labelledby="boards-title">
-          <div class="board-book">
-            <div class="section-heading">
-              <h2 data-en="PCB portfolio" id="boards-title">PCB 作品集</h2>
-              <span class="section-rule"></span>
-              <div class="board-pager">
-                <button type="button" data-board-prev aria-label="上一件"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></button>
-                <span class="board-count"></span>
-                <button type="button" data-board-next aria-label="下一件"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"/></svg></button>
-              </div>
-            </div>
-            <figure class="board-plate">
-              <div class="board-stage">
-                <div class="board-viewport">
-                  <div class="board-art">
-                    <img src="assets/boards/neuron-model-mini.webp" loading="lazy" decoding="async" draggable="false" alt="neuron 核心板，ESP32 与 K210">
-                  </div>
-                  <canvas class="board-model" hidden tabindex="0" role="img"></canvas>
-                </div>
-                <button type="button" data-board-reset hidden>
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>
-                  <span></span>
-                </button>
-                <div class="board-views" role="group" aria-label="视图"></div>
-                <div class="board-tools">
-                  <button type="button" data-board-out aria-label="缩小"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-                  <button type="button" data-board-fit aria-label="还原大小">100%</button>
-                  <button type="button" data-board-in aria-label="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
-                </div>
-              </div>
-              <figcaption class="board-caption" aria-live="polite" aria-atomic="true">
-                <h3 class="board-name">neuron</h3>
-                <div class="board-specs">ESP32 · K210</div>
-              </figcaption>
-            </figure>
-            <div class="board-index" role="group" aria-label="选择作品"></div>
-          </div>
         </section>
 
         <section id="experience" class="content-section" aria-labelledby="experience-title">
