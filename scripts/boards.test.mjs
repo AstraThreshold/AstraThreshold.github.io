@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import { boardAssets, catalog, views } from '../boards.js';
+import { astraGeometry } from '../board-astra.js';
 import { zoomAt } from '../board-controls.js';
 import { boardHit, orbitGuide, pinPivot } from '../board-navigator.js';
 import { pointerFrame } from '../board-pointer.js';
@@ -258,8 +259,46 @@ test('only display images and packed viewer meshes are exported', async () => {
   }
 });
 
-test('only populated PCBs carry solder, with valid normals on both faces and a clear M-key', async () => {
-  for (const { id } of catalog) {
+test('astra Core shares the complete cabinet assembly with an independent six-layer view', async () => {
+  const board = catalog.find(b => b.cabinet);
+  assert.equal(board.id, 'astra');
+  assert.deepEqual(views(board), ['model','all','top','l2','l3','l4','l5','back']);
+  assert.ok(!boardAssets().includes('assets/boards/astra-mesh.json'));
+  const file = await readFile(new URL('../assets/simulator/astra-core-mesh.bin', import.meta.url));
+  const mesh = astraGeometry(file.buffer.slice(file.byteOffset, file.byteOffset + file.length));
+  const { vertices, indices, opaqueIndices, parts, shadows } = mesh;
+  const p = new Int16Array(vertices.buffer);
+  assert.equal(vertices.length, file.readUInt32LE(4) * 10);
+  assert.equal(indices.length, file.readUInt32LE(8));
+  assert.equal(shadows.length, file.readUInt32LE(12) * 6);
+  assert.ok(opaqueIndices > 0 && opaqueIndices < indices.length);
+  const areas = new Set(), solder = new Set();
+  let height = 0;
+  for (let i = 0; i < vertices.length / 10; i++) {
+    const kind = parts[4*i + 3] - 1, z = p[5*i+2] / 500;
+    areas.add(kind);
+    height = Math.max(height, Math.abs(z));
+    if (kind === 1) assert.equal(z, .8);
+    if (kind === 2) assert.equal(z, -.8);
+    if (vertices[i*10 + 6] === 161 && vertices[i*10 + 9] === 198) solder.add(Math.sign(z));
+  }
+  assert.deepEqual(solder, new Set([1,-1]));
+  assert.equal(height, board.model[2]);
+  for (const surface of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) assert.ok(areas.has(surface));
+  for (let i = 0; i < indices.length; i++) {
+    const kind = parts[indices[i]*4+3]-1;
+    assert.ok(kind >= 0);
+    assert.equal(kind >= 4 && kind <= 7, i >= opaqueIndices);
+  }
+  const { eye, fit } = boardView(board.model, 600, 400);
+  const front = displayPose(board.model, 0);
+  const back = displayPose(board.model, 0, true);
+  assert.equal(boardHit(mesh, front, eye, fit, 0, 0)[2].toFixed(2), '2.02');
+  assert.ok(boardHit(mesh, back, eye, fit, 0, 0)[2] <= -.8);
+});
+
+test('populated Gerber boards carry solder, with valid normals on both faces and a clear M-key', async () => {
+  for (const { id } of catalog.filter(board => !board.cabinet)) {
     const path = new URL('../assets/boards/' + id + '-mesh.json', import.meta.url);
     const { triangles, data } = JSON.parse(await readFile(path));
     const bytes = gunzipSync(Buffer.from(data, 'base64'));

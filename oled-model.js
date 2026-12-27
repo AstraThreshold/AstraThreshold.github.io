@@ -25,6 +25,41 @@ void main() {
     local.y / ${boardHeightMm} + 0.5);
 }`;
 
+// Both views use the same materials and reflections. Emission, key presses
+// and LED spill are driven exclusively by the interactive display cabinet.
+export const pcbLighting = `
+vec3 pcbFinish(vec3 base, vec3 n, vec3 world, vec3 local, float eye,
+    float polish, bool glass, vec3 spill, out float viewCosine) {
+  vec3 toKey = vec3(-31.0, -54.0, 82.0) - world;
+  vec3 light = normalize(toKey);
+  vec3 view = normalize(vec3(0.0, 0.0, eye) - world);
+  float diffuse = max(dot(n, light), 0.0);
+  float keyPower = 1.32 / (1.0 + 0.000048 * dot(toKey, toKey));
+  float bounce = max(dot(n, normalize(vec3(0.57, 0.35, 0.75))), 0.0);
+  vec3 warmKey = vec3(1.0, 0.94, 0.85);
+  vec3 coolFill = vec3(0.57, 0.73, 0.89);
+  vec3 illumination = vec3(0.22, 0.23, 0.26) + warmKey * (keyPower * diffuse)
+    + coolFill * (0.21 * bounce);
+  float sheen = pow(max(dot(n, normalize(light + view)), 0.0), mix(14.0, 64.0, polish));
+  viewCosine = clamp(dot(n, view), 0.0, 1.0);
+  float rim = 1.0 - viewCosine;
+  float grazing = rim * rim * rim;
+  float grain = fract(sin(dot(floor(local * 80.0), vec3(12.9898, 78.233, 37.719))) * 437.58);
+  vec3 reflected = warmKey * sheen * mix(0.014, 0.24, polish * polish) * keyPower
+    + coolFill * grazing * (0.011 + 0.024 * polish);
+
+  // Accumulate reflected light before converting back to display intensity.
+  vec3 radiance = base * base * (illumination + (grain - 0.5) * 0.018)
+    + reflected + spill * (0.19 + 0.41 * base);
+  vec3 lit = sqrt(max(radiance, vec3(0.0)));
+  if (glass) {
+    // Keep the OLED glass dark, with a broad highlight from the overhead light.
+    lit = base + vec3(0.027, 0.030, 0.036) * sheen
+      + vec3(0.008, 0.011, 0.016) * grazing + spill * 0.075;
+  }
+  return lit;
+}`;
+
 const fragmentSource = `
 precision highp float;
 uniform sampler2D frontFace, backFace, oledPixels;
@@ -37,6 +72,8 @@ const vec3 heartbeatColor = vec3(0.69, 0.90, 1.0);
 const vec3 blueColor = vec3(0.44, 0.86, 1.0);
 const vec3 amberColor = vec3(1.0, 0.59, 0.28);
 const vec2 oledResolution = vec2(128.0, 64.0);
+
+${pcbLighting}
 
 float sampleOled(vec2 uv) {
 #ifdef OLED_EDGE_COVERAGE
@@ -67,25 +104,6 @@ void main() {
   if (surface == 2.0) base = texture2D(backFace, uv).rgb;
   else if (surface == 1.0) base = texture2D(frontFace, uv).rgb;
   vec3 n = normalize(direction);
-  vec3 toKey = vec3(-31.0, -54.0, 82.0) - world;
-  vec3 light = normalize(toKey);
-  vec3 view = normalize(vec3(0.0, 0.0, camera) - world);
-  float diffuse = max(dot(n, light), 0.0);
-  float keyPower = 1.32 / (1.0 + 0.000048 * dot(toKey, toKey));
-  float bounce = max(dot(n, normalize(vec3(0.57, 0.35, 0.75))), 0.0);
-  vec3 warmKey = vec3(1.0, 0.94, 0.85);
-  vec3 coolFill = vec3(0.57, 0.73, 0.89);
-  vec3 illumination = vec3(0.22, 0.23, 0.26) + warmKey * (keyPower * diffuse)
-    + coolFill * (0.21 * bounce);
-  float polish = finish.y / 255.0;
-  float sheen = pow(max(dot(n, normalize(light + view)), 0.0), mix(14.0, 64.0, polish));
-  float viewCosine = clamp(dot(n, view), 0.0, 1.0);
-  float rim = 1.0 - viewCosine;
-  float grazing = rim * rim * rim;
-  float grain = fract(sin(dot(floor(local * 80.0), vec3(12.9898, 78.233, 37.719))) * 437.58);
-  vec3 reflected = warmKey * sheen * mix(0.014, 0.24, polish * polish) * keyPower
-    + coolFill * grazing * (0.011 + 0.024 * polish);
-
   // Light from the LED packages falls on the nearby board and solder in board space.
   vec3 spill = vec3(0.0);
   if (surface < 4.0 && local.z >= -1.221 && local.x > 11.6 && local.y > 2.3
@@ -95,14 +113,10 @@ void main() {
       + blueColor * ledLevels.y * ledSpill(8.513, -0.57, receiver)
       + amberColor * ledLevels.z * ledSpill(10.164, -0.37, receiver);
   }
-  // Accumulate reflected light before converting back to display intensity.
-  vec3 radiance = base * base * (illumination + (grain - 0.5) * 0.018)
-    + reflected + spill * (0.19 + 0.41 * base);
-  vec3 lit = sqrt(max(radiance, vec3(0.0)));
+  float viewCosine;
+  vec3 lit = pcbFinish(base, n, world, local, camera, finish.y / 255.0, surface == 3.0, spill, viewCosine);
+  float rim = 1.0 - viewCosine;
   if (surface == 3.0) {
-    // Keep the OLED glass dark, with a broad highlight from the overhead light.
-    lit = base + vec3(0.027, 0.030, 0.036) * sheen
-      + vec3(0.008, 0.011, 0.016) * grazing + spill * 0.075;
     if (oledOn > 0.0) {
       vec2 displayUv = (local.xy - vec2(${oledAreaMm.left - boardWidthMm / 2}, ${oledAreaMm.top - boardHeightMm / 2}))
         / vec2(${oledAreaMm.width}, ${oledAreaMm.height});
@@ -269,7 +283,7 @@ function paintBoardTexture(gl, texture, image, side, shadows, highResolution) {
   paper.width = paper.height = 1;
 }
 
-function makePainter(gl, bytes, images, highResolution) {
+export function pcbMeshParts(bytes) {
   const header = new DataView(bytes);
   const vertices = header.getUint32(4, true), indices = header.getUint32(8, true);
   const opaqueIndices = header.getUint32(20, true);
@@ -280,15 +294,6 @@ function makePainter(gl, bytes, images, highResolution) {
   const paletteOffset = indicesOffset + indexBytes, paletteBytes = header.getUint32(16, true) * materialSize;
   const shadowOffset = Math.ceil((paletteOffset + paletteBytes) / 4) * 4;
   const shadows = new Float32Array(bytes, shadowOffset, header.getUint32(12, true) * 6);
-  if (!vertices || !indices || (wide && !gl.getExtension('OES_element_index_uint'))) {
-    throw new Error('PCB mesh exceeds this graphics context');
-  }
-  const fragment = gl.getExtension('OES_standard_derivatives')
-    ? '#extension GL_OES_standard_derivatives : enable\n#define OLED_EDGE_COVERAGE\n' + fragmentSource
-    : fragmentSource;
-  const program = makeProgram(gl, fragment);
-  const uniform = Object.fromEntries(['pose', 'projection', 'centerY', 'camera', 'pressed', 'keyHover', 'frontFace', 'backFace', 'ledLevels', 'oledPixels', 'oledOn']
-    .map(name => [name, gl.getUniformLocation(program, name)]));
   const packed = new Uint8Array(bytes, headerSize, vertices * vertexSize);
   const palette = new Uint8Array(bytes, paletteOffset, paletteBytes);
   const materials = new Uint8Array(vertices * materialSize);
@@ -298,6 +303,22 @@ function makePainter(gl, bytes, images, highResolution) {
       materials[i * materialSize + channel] = palette[material + channel];
     }
   }
+  const elements = new Uint8Array(bytes, indicesOffset, indexBytes);
+  return { packed, materials, elements, shadows, indices, opaqueIndices, indexSize, vertexSize, materialSize };
+}
+
+function makePainter(gl, bytes, images, highResolution) {
+  const { packed, materials, elements, shadows, indices, opaqueIndices, indexSize, vertexSize, materialSize } = pcbMeshParts(bytes);
+  const wide = indexSize === 4;
+  if (!packed.length || !indices || (wide && !gl.getExtension('OES_element_index_uint'))) {
+    throw new Error('PCB mesh exceeds this graphics context');
+  }
+  const fragment = gl.getExtension('OES_standard_derivatives')
+    ? '#extension GL_OES_standard_derivatives : enable\n#define OLED_EDGE_COVERAGE\n' + fragmentSource
+    : fragmentSource;
+  const program = makeProgram(gl, fragment);
+  const uniform = Object.fromEntries(['pose', 'projection', 'centerY', 'camera', 'pressed', 'keyHover', 'frontFace', 'backFace', 'ledLevels', 'oledPixels', 'oledOn']
+    .map(name => [name, gl.getUniformLocation(program, name)]));
   const attributes = (data, stride, list) => {
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
@@ -310,7 +331,7 @@ function makePainter(gl, bytes, images, highResolution) {
   attributes(packed, vertexSize, [['position', gl.SHORT, 0, false], ['normal', gl.BYTE, 6, true]]);
   attributes(materials, materialSize, [['tint', gl.UNSIGNED_BYTE, 0, true], ['material', gl.UNSIGNED_BYTE, 3, false]]);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(bytes, indicesOffset, indexBytes), gl.STATIC_DRAW);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, elements, gl.STATIC_DRAW);
   gl.uniform1f(uniform.camera, cameraDistanceMm);
   const boardTextures = [gl.createTexture(), gl.createTexture()];
   function setArtwork(index, image) {
@@ -353,6 +374,21 @@ function makePainter(gl, bytes, images, highResolution) {
   return { draw, setArtwork };
 }
 
+export function inflateMesh(compressed) {
+  // Explicit chunk boundaries avoid a WebKit inflate crash on the
+  // populated boards. Each view shares the original compressed buffer.
+  const chunk = 8 * 1024;
+  const stream = new ReadableStream({
+    start(controller) {
+      for (let i = 0; i < compressed.length; i += chunk) {
+        controller.enqueue(compressed.subarray(i, i + chunk));
+      }
+      controller.close();
+    }
+  }).pipeThrough(new DecompressionStream('gzip'));
+  return new Response(stream).arrayBuffer();
+}
+
 export async function decodePcbMesh({ encoding, data }) {
   if (typeof data !== 'string' || !['gzip+base64', 'base64'].includes(encoding)) throw new Error('Invalid PCB payload');
   let payload;
@@ -363,7 +399,7 @@ export async function decodePcbMesh({ encoding, data }) {
     for (let i = 0; i < decoded.length; i++) payload[i] = decoded.charCodeAt(i);
   }
   const bytes = encoding === 'gzip+base64'
-    ? await new Response(new Blob([payload]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+    ? await inflateMesh(payload)
     : payload.buffer;
   if (bytes.byteLength < 24 || new DataView(bytes).getUint32(0, true) !== 0x33424350) {
     throw new Error('Unrecognized PCB mesh');
@@ -377,8 +413,24 @@ async function fetchMesh(path) {
   return decodePcbMesh(await response.json());
 }
 
-async function downloadMesh({ mesh, meshFallback }) {
-  if (typeof DecompressionStream === 'function') {
+// Share one immutable download between the two WebGL contexts, including
+// simultaneous loads. Failed requests must not prevent a later retry.
+const downloads = new WeakMap();
+export function downloadMesh(source) {
+  if (!downloads.has(source)) {
+    downloads.set(source, fetchAssembly(source).catch(error => {
+      downloads.delete(source);
+      throw error;
+    }));
+  }
+  return downloads.get(source);
+}
+
+async function fetchAssembly({ mesh, meshFallback }) {
+  // WebKit can terminate the page while inflating this particular archive,
+  // before JavaScript can catch a failure. Both JSONs contain identical PCB3.
+  const plain = meshFallback && globalThis.navigator?.vendor === 'Apple Computer, Inc.';
+  if (!plain && typeof DecompressionStream === 'function') {
     try { return await fetchMesh(mesh); }
     catch { /* A missing or invalid compact payload can use the plain JSON instead. */ }
   }

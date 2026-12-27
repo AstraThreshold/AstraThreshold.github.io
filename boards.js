@@ -1,5 +1,6 @@
 import { boardControls } from './board-controls.js';
 import { boardModel } from './board-model.js';
+import { boardWidthMm, boardHeightMm } from './oled-grid.js';
 
 // Inner layers are numbered by physical order, starting with L2 under the top.
 // Model dimensions are width, height and maximum extent from the centre
@@ -10,7 +11,7 @@ export const catalog = [
   { name: '双路电机驱动板', en: 'Dual motor driver', id: 'foc', size: '41.28 × 64.90', layers: 4, info: 'FOC', model: [41.275, 64.897, 5.2], display: 'assets/boards/foc-display.webp' },
   { name: 'dreamView Core', id: 'dreamview', rev: '2.31', layers: 6, size: '44.45 × 28.25', model: bare(44.45, 28.25039) },
   { name: 'CoreBoard V2.01', id: 'coreboard', layers: 4, size: '45.40 × 27.81', model: bare(45.40225, 27.813) },
-  { name: 'astra Core', id: 'astra', rev: '1.0', layers: 6, size: '36.45 × 26.29', model: bare(36.449, 26.289) },
+  { name: 'astra Core', id: 'astra', rev: '1.0', layers: 6, size: '36.45 × 26.29', model: [boardWidthMm, boardHeightMm, 3.69], cabinet: true },
   { name: 'OSD Screen Adapter', id: 'osd', rev: '0.1', layers: 4, info: '0.5 mm / 0.3 mm', model: bare(67.25, 91.602) },
   { name: 'dreamCore Basic', id: 'dreamcore', rev: '1.4', layers: 4, size: '40.13 × 29.97', model: bare(40.132, 29.972) },
   { name: 'ESP32 Computer', id: 'esp32', layers: 2, size: '117.60 × 118.20', model: bare(117.60048, 118.20042) },
@@ -31,7 +32,8 @@ export function boardAssets() {
     asset(board, 'model-mini'),
     ...(board.display ? [board.display] : []),
     ...views(board).filter(mode => mode !== 'model').map(mode => asset(board, mode)),
-    asset(board, 'front-tex'), asset(board, 'reverse-tex'), 'assets/boards/' + board.id + '-mesh.json'
+    asset(board, 'front-tex'), asset(board, 'reverse-tex'),
+    ...(board.cabinet ? [] : ['assets/boards/' + board.id + '-mesh.json'])
   ]);
 }
 

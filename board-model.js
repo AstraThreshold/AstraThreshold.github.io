@@ -1,3 +1,5 @@
+import { astraShading, loadAstra } from './board-astra.js';
+import { inflateMesh } from './oled-model.js';
 import { boardHit, boardNavigator, orbitGuide, pinPivot } from './board-navigator.js';
 import { boardPointer } from './board-pointer.js';
 import { boardView, displayPose, dragAngles, dragPose, posePath } from './board-rotation.js';
@@ -6,22 +8,25 @@ import { boardView, displayPose, dragAngles, dragPose, posePath } from './board-
 const vertex = `#version 300 es
 layout(location=0) in vec3 position;
 layout(location=1) in vec4 finish;
+layout(location=2) in vec4 assembly;
 uniform mat3 pose;
 uniform vec2 size, projection, offset;
 uniform float eye, perspective, layoutWeight;
-out vec3 world;
+out vec3 world, local;
+out vec4 part;
 out vec2 uv;
 out vec4 surface;
 void main() {
-  vec3 local = position * .002;
+  local = position * .002;
   uv = vec2(.5) + local.xy / size * vec2(1., -1.);
   // Collapse the component heights as the copper artwork takes over.
   world = pose * vec3(local.xy, local.z * (1. - .998 * layoutWeight));
   surface = finish;
-  if (finish.a > .99) {
+  part = vec4(pose * (assembly.xyz / 127.), assembly.w);
+  if (part.w < .5 && finish.a > .99) {
     if (abs(local.z) < .15) surface = vec4(.45, .34, .21, .0);
     else surface.a = local.z > 0. ? 1. : 2.;
-  } else if (finish.a > .92) {
+  } else if (part.w < .5 && finish.a > .92) {
     // Solder uses the RGB bytes for smooth, board-local vertex normals.
     surface.rgb = pose * (finish.rgb * 2. - 1.);
   }
@@ -34,10 +39,13 @@ precision highp float;
 uniform sampler2D front, reverse, layoutMap, displayMap;
 uniform float eye, layoutWeight;
 uniform vec2 layoutScale;
-in vec3 world;
+in vec3 world, local;
+in vec4 part;
 in vec2 uv;
 in vec4 surface;
 out vec4 result;
+
+${astraShading}
 
 vec3 oled(vec2 glass) {
   // The bitmap is the native one-bit 128 x 64 panel. Only the active
@@ -64,7 +72,7 @@ vec3 oled(vec2 glass) {
   return vec3(.046,.055,.094) + glow + light * intensity * smoothstep(-.5, .5, inside);
 }
 
-void main() {
+vec4 gerberBoard() {
   vec3 n = normalize(cross(dFdx(world), dFdy(world)));
   vec3 v = normalize(vec3(0., 0., eye) - world);
   vec3 light = normalize(vec3(-.45, .65, .86));
@@ -112,11 +120,15 @@ void main() {
     float gloss = 1. - smoothstep(.07, .38, abs(r.x - .37*r.y + .45));
     color = screen + vec3(.82, .92, 1.) * (.05*gloss + .14*edge + .07*shine);
   }
+  return vec4(color,1.);
+}
+
+void main() {
+  result = part.w > .5 ? unpoweredCore() : gerberBoard();
   if (layoutWeight > 0.) {
     vec2 coord = .5 + (uv - .5) * layoutScale;
-    color = mix(color, texture(layoutMap, coord).rgb, layoutWeight);
+    result.rgb = mix(result.rgb, texture(layoutMap, coord).rgb, layoutWeight);
   }
-  result = vec4(color,1.);
 }`;
 
 function compile(gl, vert, frag, keys) {
@@ -140,18 +152,7 @@ async function geometry(path) {
   if (!response.ok) throw Error('Board mesh ' + response.status);
   const { triangles, data } = await response.json();
   const compressed = Uint8Array.from(atob(data), c => c.charCodeAt(0));
-  // Explicit chunk boundaries avoid a WebKit inflate crash on the
-  // populated boards. Each view shares the original compressed buffer.
-  const chunk = 64 * 1024;
-  const stream = new ReadableStream({
-    start(controller) {
-      for (let i = 0; i < compressed.length; i += chunk) {
-        controller.enqueue(compressed.subarray(i, i + chunk));
-      }
-      controller.close();
-    }
-  }).pipeThrough(new DecompressionStream('gzip'));
-  const raw = await new Response(stream).arrayBuffer();
+  const raw = await inflateMesh(compressed);
   // Packed indices followed by three int16 coordinates and RGBA per vertex.
   return { indices: new Uint32Array(raw, 0, triangles * 3), vertices: new Uint8Array(raw, triangles * 12) };
 }
@@ -191,7 +192,7 @@ function flight(from, to, outgoing) {
 
 export function boardModel(canvas, unavailable) {
   let gl, program, uniforms, textures, geometryBuffer, navigator, guide;
-  let drawPointer, pointer;
+  let drawPointer, pointer, positions, parts;
   let selected, loaded, pose, frame, scale = 1, tx = 0, ty = 0;
   let visible = false;
   let transition, lastFrame;
@@ -295,7 +296,17 @@ export function boardModel(canvas, unavailable) {
     gl.uniform1f(uniforms.perspective, perspective);
     gl.uniform1f(uniforms.layoutWeight, weight);
     gl.uniform1f(uniforms.eye, eye);
-    gl.drawElements(gl.TRIANGLES, geometryBuffer.indices.length, gl.UNSIGNED_INT, 0);
+    const count = geometryBuffer.indices.length;
+    const opaque = geometryBuffer.opaqueIndices ?? count;
+    gl.drawElements(gl.TRIANGLES, opaque, gl.UNSIGNED_INT, 0);
+    if (opaque < count) {
+      gl.enable(gl.BLEND);
+      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.depthMask(false);
+      gl.drawElements(gl.TRIANGLES, count - opaque, gl.UNSIGNED_INT, opaque * 4);
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+    }
     if (transition) {
       if (lastFrame !== transition.to) schedule();
       else if (transition.outgoing) return hideModel();
@@ -328,7 +339,11 @@ export function boardModel(canvas, unavailable) {
     drawPointer = boardPointer(gl, compile);
     gl.useProgram(program);
     gl.enable(gl.DEPTH_TEST);
-    const positions = gl.createBuffer();
+    positions = gl.createBuffer();
+    parts = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, parts);
+    gl.vertexAttribPointer(2, 4, gl.BYTE, false, 4, 0);
+    gl.vertexAttrib4f(2, 0, 0, 0, 0);
     const indices = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, positions);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
@@ -351,13 +366,21 @@ export function boardModel(canvas, unavailable) {
         const version = new URL(import.meta.url).search;
         if (resources.size >= 2) resources.delete(resources.keys().next().value);
         resources.set(board, Promise.all([
-          geometry(prefix + '-mesh.json' + version),
+          board.cabinet ? loadAstra() : geometry(prefix + '-mesh.json' + version),
           artwork(prefix + '-front-tex.webp' + version), artwork(prefix + '-reverse-tex.webp' + version),
           ...(board.display ? [artwork(board.display + version)] : [])
         ]));
       }
       const [mesh, ...images] = await resources.get(board);
       if (board !== selected || loaded === board || !gl) return;
+      if (mesh.parts) {
+        gl.enableVertexAttribArray(2);
+        gl.bindBuffer(gl.ARRAY_BUFFER, parts);
+        gl.bufferData(gl.ARRAY_BUFFER, mesh.parts, gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, positions);
+      } else {
+        gl.disableVertexAttribArray(2);
+      }
       gl.bufferData(gl.ARRAY_BUFFER, mesh.vertices, gl.STATIC_DRAW);
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
       geometryBuffer = mesh;
