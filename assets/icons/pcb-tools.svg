@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- The quick-access glyphs are aligned to a 16 px grid. -->
+  <symbol id="app" viewBox="0 0 16 16">
+    <path fill="#b49a58" d="M3 2.1 5.8.5 13 4.6v6.8l-7.2 4.1L3 13.9V10l4.7-2.7v3L5.5 11.6v1l5-2.9V6.2l-5-2.8v2.7L3 7.5Z"/>
+    <path fill="#f2dca1" d="M3 2.1 5.8.5 13 4.6l-2.5 1.6-5-2.8L3 4.9Zm0 8L7.7 7.3v1.4L3 11.4Z"/>
+    <path fill="#d7bb70" d="M3 13.9 5.5 12.6l5-2.9V6.2L13 4.6v6.8l-7.2 4.1Z"/>
+  </symbol>
+  <symbol id="save" viewBox="0 0 16 16">
+    <path fill="#a3a6d3" stroke="#656994" d="M1.5 1.5h13v13h-13Z"/>
+    <path fill="#62658c" d="M3 1h10v7H3Zm0 8h10v6H3Z"/>
+    <path fill="#fff" d="M4 1h8v6H4Z"/>
+    <path fill="#e2e9fc" d="M4 10h8v5H4Z"/>
+    <path fill="#767ba7" d="M5 11h2v3H5Z"/>
+    <path fill="#cfd5ff" d="M1 2h1v12H1Z"/>
+  </symbol>
+  <symbol id="save-all" viewBox="0 0 16 16">
+    <rect x="4" width="12" height="12" rx="1" fill="#989bc6"/>
+    <path fill="#faf9ff" d="M6 0h8v5H6Zm0 8h8v4H6Z"/>
+    <rect x=".5" y="3.5" width="12" height="12" rx=".6" fill="#9da1d0" stroke="#4f5175"/>
+    <path fill="#666992" d="M2 4h9v6H2Zm0 7h9v4H2Z"/>
+    <path fill="#fff" d="M3 4h7v5H3Z"/>
+    <path fill="#e0e6fa" d="M3 12h7v3H3Z"/>
+    <path fill="#75759c" d="M4 12h2v3H4Z"/>
+  </symbol>
+  <symbol id="open" viewBox="0 0 16 16">
+    <path fill="#dfb875" d="M.5 4h5l2 2H13v8.5H.5Z"/>
+    <path fill="#f9fbff" d="M2 2h9v10H2Z"/>
+    <path stroke="#777f99" d="M3 4.5h6m-6 2h5m-5 2h4"/>
+    <path fill="#ffd986" d="M1 14.5 4.8 8h11L12 14.5Z"/>
+    <path fill="#fff1c0" d="M4.8 8h11l-.9 1.5H4Z"/>
+    <path fill="#d89f53" d="M1 14.5 2 13h11l-1 1.5Z"/>
+    <path stroke="#b9cde2" stroke-linejoin="round" d="M10 .8q4 0 4 4m-2-2 2 2 1.5-2"/>
+  </symbol>
+  <symbol id="history" viewBox="0 0 16 16">
+    <path fill="#8eadde" d="M.5 6 7 1v3.6c5.2.2 8 3.3 8.5 9.5-1.9-4.5-4.2-6.5-8.5-6.6V11Z"/>
+    <path fill="#c3dcff" d="M.5 6 7 1v3.6c3.8.2 6.4 2 7.5 5.1C12.5 7.1 10 6.2 7 6Z"/>
+  </symbol>
+
+  <!-- PCB active bar. The button, pressed state and menu corner are separate. -->
+  <symbol id="filter" viewBox="0 0 18 18">
+    <path fill="#94c3d1" d="M2 3h14v2l-5 5v5l-4-1v-4L2 5Z"/>
+    <path fill="#d1f3fa" d="M2 3h14v2H2Zm2 2h4v9l-1-.2V10Z"/>
+    <path fill="#addbe9" d="M8 5h6l-4 4v5.7l-2-.6Z"/>
+  </symbol>
+  <symbol id="magnet" viewBox="0 0 18 18">
+    <path stroke="#bccdd0" stroke-width="3" stroke-dasharray="3 2" d="M2.5 2.5v13"/>
+    <path stroke="#86a9e0" stroke-width="3" d="M6 5.5h6a3.5 3.5 0 0 1 3.5 3.5"/>
+    <path stroke="#f08085" stroke-width="3" d="M6 12.5h6a3.5 3.5 0 0 0 3.5-3.5"/>
+    <path stroke="#eceef5" stroke-width="3" d="M15.5 8v2"/>
+  </symbol>
+  <symbol id="cross" viewBox="0 0 18 18">
+    <path stroke="#8db6ef" d="M1 9.5h16M9.5 1v16"/>
+    <path fill="#c0ddff" d="M8 8h3v3H8Z"/>
+  </symbol>
+  <symbol id="fit" viewBox="0 0 18 18">
+    <rect x="1.5" y="1.5" width="15" height="15" stroke="#b0aace" stroke-dasharray="2 1"/>
+  </symbol>
+  <symbol id="report" viewBox="0 0 18 18">
+    <path fill="#ec8889" d="M2 6h4v8H2Zm10 0h4v8h-4Z"/>
+    <path fill="#87bfea" d="M7 2h4v12H7ZM2 15h14v2H2Z"/>
+    <path stroke="#ffdfc7" d="M3.5 7v6m10-6v6"/>
+    <path stroke="#daeeff" d="M8.5 3v10"/>
+  </symbol>
+  <symbol id="chip" viewBox="0 0 18 18">
+    <path fill="#c2d0d4" d="M4 0h1v18H4zm3 0h1v18H7zm3 0h1v18h-1zm3 0h1v18h-1zM0 4h18v1H0zm0 3h18v1H0zm0 3h18v1H0zm0 3h18v1H0Z"/>
+    <rect x="2.5" y="2.5" width="13" height="13" rx="1" fill="#9ca8ae" stroke="#717c84"/>
+    <path fill="#dce8ec" d="M4 4h10v10H4Z"/>
+    <path fill="#c6d9de" d="M14 4v10H4Z"/>
+    <circle cx="5.8" cy="5.8" r=".85" fill="#869ca5"/>
+  </symbol>
+  <symbol id="route" viewBox="0 0 18 18">
+    <path stroke="#d6a22e" stroke-width="1.6" stroke-linejoin="round" d="M3 13V4h6m-2.6-2.5L9 4 6.4 6.5"/>
+    <path stroke="#9da7b5" stroke-width="1.5" d="M4 14 14 4"/>
+    <g stroke="#edb83b" stroke-width="1.5"><circle cx="3" cy="14" r="2.2"/><circle cx="15" cy="4" r="2.1"/></g>
+  </symbol>
+  <symbol id="tune" viewBox="0 0 18 18">
+    <path stroke="#8ca9ce" stroke-width="1.7" d="M2.5 12V6a2.1 2.1 0 0 1 4.2 0v5a2.2 2.2 0 0 0 4.4 0V6a2.1 2.1 0 0 1 4.2 0v6"/>
+    <g stroke="#daad46" stroke-width="1.5"><circle cx="2.5" cy="13" r="1.6"/><circle cx="15.3" cy="13" r="1.6"/></g>
+  </symbol>
+  <symbol id="via" viewBox="0 0 18 18">
+    <path stroke="#8fa934" stroke-width="3" d="M10 7.5h7"/>
+    <path stroke="#f7cb36" stroke-width="3" d="M7.5 11v6"/>
+    <circle cx="7.5" cy="7.5" r="6.5" fill="#de9915"/>
+    <circle cx="7.5" cy="7.5" r="5.6" fill="#ffdb33"/>
+    <path stroke="#ffec8c" d="M3 6a4.7 4.7 0 0 1 9 0"/>
+    <circle cx="7.5" cy="7.5" r="2.25" fill="#534925"/>
+  </symbol>
+  <symbol id="polygon" viewBox="0 0 18 18">
+    <path fill="#b4dce7" stroke="#92acb4" d="M1.5 7.5h7v-5h8v13h-15Z"/>
+    <path stroke="#e1f5fa" d="M2.5 14V8.5h7v-5H16"/>
+  </symbol>
+  <symbol id="keepout" viewBox="0 0 18 18">
+    <rect x="1" y="1" width="16" height="16" stroke="#d998c4" stroke-width="1.5"/>
+    <path d="m6 12 6-6" stroke="#e3bb6b" stroke-width="1.7"/>
+    <g stroke="#e2ae48" stroke-width="1.3"><circle cx="5" cy="13" r="1.6"/><circle cx="13" cy="5" r="1.6"/></g>
+  </symbol>
+  <symbol id="dimension" viewBox="0 0 18 18">
+    <path stroke="#a3bad2" d="M2.5 4v11.5h13V4"/>
+    <path stroke="#d7bd6b" stroke-width="1.4" d="M.7 2.5h3.6m9.4 0h3.6"/>
+    <path stroke="#9dd0ef" stroke-width="1.5" d="M5 7 7 6v7"/>
+    <rect x="9.5" y="6" width="3.5" height="6.5" rx="1.7" stroke="#9dd0ef" stroke-width="1.4"/>
+  </symbol>
+  <symbol id="text" viewBox="0 0 18 18">
+    <path fill="#85b9ee" fill-rule="evenodd" d="M1 16v-1h1.6L8.8 1h1l5.8 14H17v1h-6v-1h1.6l-1.4-3.5H5.9L4.5 15H6v1Zm5.5-6h4L8.6 5Z"/>
+  </symbol>
+  <symbol id="line" viewBox="0 0 18 18">
+    <path stroke="#78b3ed" stroke-width="2.3" d="M2 16 16 2"/>
+  </symbol>
+</svg>

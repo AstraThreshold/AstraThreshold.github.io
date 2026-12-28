@@ -75,23 +75,17 @@
 .board-quick > * { display: grid; place-content: center; width: 22px; height: 21px; }
 .board-quick > :first-child { border-right: 1px solid #373737; margin-right: 3px; }
 .board-quick button:disabled { opacity: .8; }
-/* Native 1x icon positions from the two Altium documentation toolbars.
-   https://www.altium.com/documentation/altium-designer/design-environment-elements */
-.board-quick > *::before, .board-actions > :not(:last-child)::before, .board-docs button::before {
-  content: "";
-  display: block;
-  background: url("assets/icons/pcb-quick.webp") var(--icon-x) -10px no-repeat;
-  width: 18px;
-  height: 18px;
+/* Vector artwork has no background. Hover and selection belong to the button. */
+.board-titlebar .board-quick svg, .board-actions svg {
+  flex: none;
   pointer-events: none;
+  stroke: none;
+  stroke-width: 1;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
 }
-.board-quick > :first-child { --icon-x: -10px; }
-.board-quick > :first-child::before { clip-path: inset(0 2px); }
-.board-quick > :nth-child(2) { --icon-x: -34px; }
-.board-quick > :nth-child(3) { --icon-x: -56px; }
-.board-quick > :nth-child(4) { --icon-x: -78px; }
-.board-quick > :nth-child(5) { --icon-x: -100px; }
-.board-quick > :nth-child(6) { --icon-x: -121px; }
+.board-titlebar .board-quick svg { width: 16px; height: 16px; }
+.board-quick [data-tool="next"] svg { transform: scaleX(-1); }
 .board-filename { overflow: hidden; text-overflow: ellipsis; padding-left: 6px; }
 .board-editor-name { margin-left: 4px; padding-right: 6px; }
 .board-titlebar .board-search {
@@ -156,7 +150,12 @@
   border-bottom: 0;
   font-size: 11px;
 }
-.board-docs button::before { background: url("assets/icons/pcb-active.webp") -8px -6px no-repeat; height: 14px; }
+.board-docs button::before {
+  content: "";
+  width: 18px;
+  height: 14px;
+  background: url("assets/icons/pcb-document.svg") center / contain no-repeat;
+}
 .board-docs button[aria-pressed="true"] { background: #565656; border-color: #242424; border-radius: 3px 3px 0 0; color: white; }
 .board-dock {
   display: flex;
@@ -190,35 +189,24 @@
   overflow: hidden;
   box-shadow: 0 1px 1px #0003;
 }
-.board-actions button { width: 28px; height: 26px; overflow: hidden; }
-.board-actions > :not(:last-child)::before {
-  width: 28px;
-  height: 26px;
-  clip-path: inset(0 0 1px);
-  background: url("assets/icons/pcb-active.webp") var(--icon-x) -30px no-repeat;
+.board-actions button { position: relative; width: 28px; height: 26px; }
+.board-actions svg { width: 18px; height: 18px; }
+.board-actions > :nth-child(n+3):not(:last-child)::after {
+  content: "";
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  width: 5px;
+  height: 5px;
+  background: linear-gradient(135deg, transparent 42%, #e1e1e1 57%);
 }
-.board-actions button:enabled:is(:hover, :focus-visible, [data-cursor-within], [aria-expanded="true"])::before {
-  filter: brightness(1.4);
+.board-actions button:disabled { opacity: .88; }
+.board-stage:has(.board-viewport[data-view="model"]) .board-actions button:disabled:nth-child(n+7) svg {
+  filter: grayscale(1);
+  opacity: .68;
 }
-.board-actions > :nth-child(1) { --icon-x: -20px; }
-.board-actions > :nth-child(2) { --icon-x: -48px; }
-.board-actions > :nth-child(3) { --icon-x: -76px; }
-.board-actions > :nth-child(4) { --icon-x: -104px; }
-.board-actions > :nth-child(5) { --icon-x: -132px; }
-.board-actions > :nth-child(6) { --icon-x: -160px; }
-.board-actions > :nth-child(7) { --icon-x: -188px; }
-.board-actions > :nth-child(8) { --icon-x: -216px; }
-.board-actions > :nth-child(9) { --icon-x: -244px; }
-.board-actions > :nth-child(10) { --icon-x: -272px; }
-.board-actions > :nth-child(11) { --icon-x: -300px; }
-.board-actions > :nth-child(12) { --icon-x: -328px; }
-.board-actions > :nth-child(13) { --icon-x: -356px; }
-.board-actions > :nth-child(14) { --icon-x: -384px; }
-.board-actions button:disabled { opacity: .85; }
-.board-stage:has(.board-viewport[data-view="model"]) .board-actions button:disabled:nth-child(n+7) { filter: grayscale(1); opacity: .52; }
 .board-actions [aria-pressed="true"] { box-shadow: inset 0 -2px #76c2f4; }
-.board-actions [data-board-grid][aria-pressed="false"]::before { filter: grayscale(1) brightness(.74); }
-.board-actions svg { width: 15px; height: 15px; }
+.board-actions [data-board-grid][aria-pressed="false"] svg { opacity: .8; }
 .board-stage.hide-panels { --rail: 0px; grid-template-rows: 24px 0 22px 0 minmax(0, 1fr) 23px 22px; }
 .board-stage.hide-panels :is(.board-dock,.board-menubar,.board-actions) { display: none; }
 .board-stage.is-minimized { height: 26px; }
@@ -471,7 +459,7 @@ body:has(.board-viewport[data-orbit]:not([data-gesture])) > .adaptive-cursor[dat
   .board-stage { grid-template-rows: 24px 24px 24px 28px minmax(0, 1fr) 31px 24px; }
   .board-stage.hide-panels { grid-template-rows: 24px 0 24px 0 minmax(0, 1fr) 31px 24px; }
   .board-actions button { width: 22px; }
-  .board-actions > :not(:last-child)::before { transform: scale(.8); }
+  .board-actions svg { width: 16px; height: 16px; }
   .board-quick > :is(:nth-child(2), :nth-child(3)) { display: none; }
   .board-layerbar > button { display: none; }
   .board-layerbar { padding-inline: 3px; }
