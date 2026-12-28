@@ -5,21 +5,34 @@ export function dragAngles(start, point) {
   return [(point.x - start.x) * .45 * rad, (point.y - start.y) * .35 * rad];
 }
 
+// The Shift sphere picks one handle at press time. Measure the arc in
+// screen coordinates, where Y points down, about the original picked point.
+export function orbitAngles(start, point, handle, pivot) {
+  if (handle === 'roll') {
+    const bearing = p => Math.atan2(p.y - pivot.y, p.x - pivot.x);
+    return [0, 0, bearing(start) - bearing(point)];
+  }
+  const [yaw, pitch] = dragAngles(start, point);
+  return [handle === 'pitch' ? 0 : yaw, handle === 'yaw' ? 0 : pitch, 0];
+}
+
 export function dragPose(base, start) {
   return point => turn(base, ...dragAngles(start, point));
 }
 
 // Apply X and then Y to the pointer-down pose, as in DOMMatrix.rotate(x,y,0).
 // Using total displacement makes the result independent of the pointer path.
-export function turn(base, yaw, pitch) {
+export function turn(base, yaw, pitch, roll = 0) {
   const result = base.slice();
   const cy = Math.cos(yaw), sy = Math.sin(yaw);
   const cx = Math.cos(pitch), sx = Math.sin(pitch);
+  const cz = Math.cos(roll), sz = Math.sin(roll);
   for (let i = 0; i < 9; i += 3) {
     const x = base[i], y = base[i+1], z = base[i+2];
     const depth = y * sx + z * cx;
-    result[i] = x * cy + depth * sy;
-    result[i+1] = y * cx - z * sx;
+    const u = x * cy + depth * sy, v = y * cx - z * sx;
+    result[i] = u * cz - v * sz;
+    result[i+1] = u * sz + v * cz;
     result[i+2] = depth * cy - x * sy;
   }
   return result;

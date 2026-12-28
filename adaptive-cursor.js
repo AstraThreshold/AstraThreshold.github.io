@@ -155,7 +155,7 @@ export function initAdaptiveCursor(pointAtBoard) {
     if (event.pointerType !== 'mouse' || !finePointer.matches || forcedColors.matches) { hide(); return; }
     // The viewport captures middle-drag. Keep the custom cursor at the
     // press while the camera consumes the physical mouse displacement.
-    if (event.type === 'pointermove' && event.target.closest?.('.board-viewport[data-view="model"][data-gesture="zoom"]')) return;
+    if (event.type === 'pointermove' && event.target.closest?.('.board-viewport[data-gesture="zoom"]')) return;
     if (event.clientX < 0 || event.clientX >= root.clientWidth || event.clientY < 0 || event.clientY >= innerHeight || event.target.closest?.(nativeControls)) { hide(); return; }
     pointer.x = event.clientX; pointer.y = event.clientY;
     modified = event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
@@ -164,7 +164,7 @@ export function initAdaptiveCursor(pointAtBoard) {
 
   document.addEventListener('pointermove', move, { passive: true });
   document.addEventListener('pointerdown', event => {
-    if (event.button === 1 && event.target.closest('.board-viewport[data-view="model"]')) move(event);
+    if (event.button === 1 && event.target.closest('.board-viewport')) move(event);
     if (event.button !== 0) return;
     move(event);
     if (!active) return;

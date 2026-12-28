@@ -38,6 +38,27 @@ function worldPoint(pose, [u, v, z]) {
   return [0, 1, 2].map(i => pose[i] * u + pose[i + 3] * v + pose[i + 6] * z);
 }
 
+// For a Shift pick in a hole or off the board, put the pivot on the
+// focus plane under the cursor. Invert the pose by transposing it.
+export function focusPoint(pose, k, dx, dy) {
+  return [0, 3, 6].map(i => 2 * (dx * pose[i] - dy * pose[i + 1]) / k);
+}
+
+const spherePixels = (w, h) => Math.min(106, Math.min(w, h) * .237);
+
+export function orbitHandle(pivot, point, w, h, eye, k) {
+  // The markings sit near the front of the sphere. Include perspective
+  // and give thin strokes a few extra pixels of mouse tolerance.
+  const radius = spherePixels(w, h);
+  const scale = (1 - 1.8 * radius / (k * eye)) / radius;
+  const x = Math.abs(point.x - pivot.x) * scale;
+  const y = Math.abs(point.y - pivot.y) * scale;
+  const r = Math.hypot(x, y);
+  if (r >= .23 && r <= .84 && Math.min(x, y) < .135) return x > y ? 'yaw' : 'pitch';
+  if (r >= .29 && r <= .55) return 'roll';
+  return 'free';
+}
+
 // Project the pivot at each pose, always relative to the press, never to the
 // previous frame. A reversed drag therefore restores the camera exactly.
 export function pinPivot(hit, base, eye, k, x, y) {
@@ -64,10 +85,11 @@ function product([x, y, z, w], [a, b, c, d]) {
 
 // Same X-then-Y turn as the board, in quaternion form. The sphere can return
 // to eye space independently without changing the board pose or picked point.
-function gestureRotation(yaw, pitch) {
+function gestureRotation(yaw, pitch, roll) {
   const x = Math.sin(pitch / 2), y = Math.sin(yaw / 2);
   const a = Math.cos(pitch / 2), b = Math.cos(yaw / 2);
-  return [x*b, y*a, -x*y, a*b];
+  const tilt = [x*b, y*a, -x*y, a*b];
+  return roll ? product([0, 0, Math.sin(roll / 2), Math.cos(roll / 2)], tilt) : tilt;
 }
 
 function smooth(t) {
@@ -75,7 +97,7 @@ function smooth(t) {
   return x*x*(3 - 2*x);
 }
 
-export function orbitGuide(hit) {
+export function orbitGuide(hit, pivot = null) {
   let delta = upright, rotation = upright;
   let returnAt = -Infinity, fadeAt = Infinity;
   const duration = 180;
@@ -92,10 +114,12 @@ export function orbitGuide(hit) {
   }
 
   return {
-    hit,
+    hit, pivot, handle: null,
     get held() { return fadeAt === Infinity; },
-    move(yaw, pitch, now, reduced) {
-      const next = gestureRotation(yaw, pitch);
+    // Another drag while Shift is down keeps the same physical pivot.
+    begin() { delta = upright; },
+    move(yaw, pitch, now, reduced, roll = 0) {
+      const next = gestureRotation(yaw, pitch, roll);
       if (next.every((v, i) => v === delta[i])) return;
       // Apply only the new movement to the visible orientation. This also
       // handles resuming a drag halfway through a return to the camera.
@@ -139,7 +163,7 @@ precision highp float;
 in vec2 ray;
 uniform vec3 pivot;
 uniform vec4 rotation;
-uniform float eye, radius, side, opacity;
+uniform float eye, radius, side, opacity, handle;
 out vec4 color;
 
 float marking(vec2 p) {
@@ -187,17 +211,23 @@ void main() {
   tint = mix(tint, vec3(1.,.92,.76), halo);
   tint = mix(tint, vec3(1.,.714,.005), ink);
   tint = mix(tint, vec3(1.,.59,.008), center);
+  // Shift highlights the selected pair of arrows, the ring or the dot.
+  float region = min(abs(p.x), abs(p.y)) > .13 ? 3. : abs(p.x) > abs(p.y) ? 1. : 2.;
+  float activeInk = handle == 4. ? center : handle == region ? ink : 0.;
+  tint = mix(tint, vec3(1., .98, .81), activeInk);
   float detail = max(ink, max(.88*halo, center));
   alpha = mix(alpha, side > 0. ? 1. : .45, detail);
   color = vec4(tint, alpha * coverage * opacity);
 }`;
 
+const handles = { yaw: 1, pitch: 2, roll: 3, free: 4 };
+
 export function boardNavigator(gl, compile) {
   const { program, uniforms: u } = compile(gl, vertex, fragment,
-    ['pivot', 'rotation', 'opacity', 'projection', 'offset', 'eye', 'radius', 'side']);
-  return (hit, state, pose, eye, k, w, h, x, y) => {
+    ['pivot', 'rotation', 'opacity', 'projection', 'offset', 'eye', 'radius', 'side', 'handle']);
+  return (hit, state, pose, eye, k, w, h, x, y, handle) => {
     const [a, b, z] = worldPoint(pose, hit);
-    const pixels = Math.min(106, Math.min(w, h) * .237);
+    const pixels = spherePixels(w, h);
     // Seat the glass just below the picked surface along the same view ray.
     // The screen-space tip stays fixed even on raised parts at high zoom.
     const sink = 1 + .2 * 2 * pixels / (k * eye);
@@ -205,6 +235,7 @@ export function boardNavigator(gl, compile) {
     gl.uniform3f(u.pivot, a * sink, b * sink, eye + (z - eye) * sink);
     gl.uniform4fv(u.rotation, state.rotation);
     gl.uniform1f(u.opacity, state.opacity);
+    gl.uniform1f(u.handle, handles[handle] || 0);
     gl.uniform1f(u.eye, eye);
     gl.uniform1f(u.radius, 2 * pixels * (1 - z / eye) * sink / k);
     gl.uniform2f(u.projection, k / w, k / h);

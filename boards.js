@@ -1,4 +1,5 @@
 import { boardControls } from './board-controls.js';
+import { boardEditor } from './board-editor.js';
 import { boardModel } from './board-model.js';
 import { boardWidthMm, boardHeightMm } from './oled-grid.js';
 
@@ -86,6 +87,8 @@ export function initBoards(language) {
     return button;
   });
 
+  const updateEditor = boardEditor($('.board-stage'), thumbs, zh, select);
+
   function reveal() {
     const rect = thumbs[current].getBoundingClientRect();
     const strip = index.getBoundingClientRect();
@@ -119,19 +122,23 @@ export function initBoards(language) {
       const button = choices.children[i] || document.createElement('button');
       button.type = 'button';
       button.dataset.view = mode;
-      button.textContent = labels[mode] || mode.toUpperCase();
+      const layer = mode === 'top' ? 'Top Layer' : mode === 'back' ? 'Bottom Layer' : 'Mid ' + (i - 2);
+      const label = labels[mode] || mode.toUpperCase();
+      button.dataset.label = i < 2 ? '' : '[' + (i - 1) + ']';
+      button.textContent = i < 2 ? label : button.dataset.label + ' ' + layer;
+      button.dataset.short = mode === 'all' ? zh('叠层', 'All') : mode === 'back' ? zh('底层', 'Bot') : label;
       button.disabled = mode === 'model' && failed.has(board);
       button.title = button.disabled ? zh('当前无法载入三维模型', '3D view unavailable') :
         labels[mode] || zh('内层 ', 'Inner layer ') + mode.toUpperCase();
+      button.setAttribute('aria-label', button.title);
       button.setAttribute('aria-pressed', String(mode === view));
       button.onclick = () => { view = mode; render(); };
       if (!button.parentElement) choices.append(button);
     });
     thumbs.forEach((button, i) => button.setAttribute('aria-pressed', String(i === current)));
     const isModel = view === 'model';
-    reset.hidden = !isModel;
-    reset.querySelector('span').textContent = zh('左键旋转 · 右键平移 · 中键缩放', 'Left to rotate · Right to pan · Middle to zoom');
-    canvas.setAttribute('aria-label', title(board) + zh(' 三维模型，左键或方向键旋转，右键平移，按住中键上下拖动缩放，双击重置', ' 3D model. Left-drag or use arrows to rotate, right-drag to pan, middle-drag vertically to zoom. Double-click to reset.'));
+    updateEditor(board, current, view);
+    canvas.setAttribute('aria-label', title(board) + zh(' 三维模型，左键或方向键旋转，按住 Shift 显示旋转球，右键拖动球心、箭头或圆弧旋转。松开 Shift 后右键平移，按住中键上下拖动缩放，双击重置', ' 3D model. Left-drag or use arrows to rotate. Hold Shift and right-drag the center, arrows or arcs of the rotation sphere. Release Shift to pan with the right button. Middle-drag vertically to zoom. Double-click to reset.'));
     if (!isModel) {
       const source = asset(board, view);
       image.alt = [title(board), board.rev && 'Rev. ' + board.rev, labels[view] || view.toUpperCase()].filter(Boolean).join(' · ');
@@ -173,7 +180,10 @@ export function initBoards(language) {
       [prev, '上一件', 'Previous board'], [next, '下一件', 'Next board'],
       [$('[data-board-fit]'), '还原大小', 'Reset zoom'], [$('[data-board-in]'), '放大', 'Zoom in'],
       [$('[data-board-out]'), '缩小', 'Zoom out'], [choices, '视图', 'View'],
-      [reset, '重置三维视角', 'Reset 3D orientation'], [index, '选择作品', 'Select a board']
+      [reset, '重置视角', 'Reset view'], [index, '选择作品', 'Select a board'],
+      [$('[data-board-model]'), '三维视图', '3D view'], [$('[data-board-stack]'), '叠层', 'Overlay'],
+      [$('[data-board-grid]'), '显示网格', 'Show grid'],
+      [$('[data-layer-prev]'), '上一视图', 'Previous view'], [$('[data-layer-next]'), '下一视图', 'Next view']
     ]) {
       control.setAttribute('aria-label', zh(cn, en));
       if (control.tagName === 'BUTTON') control.title = zh(cn, en);
@@ -190,7 +200,7 @@ export function initBoards(language) {
   prev.onclick = () => select(current - 1);
   next.onclick = () => select(current + 1);
   book.addEventListener('keydown', event => {
-    if (event.altKey || event.metaKey || event.ctrlKey) return;
+    if (event.altKey || event.metaKey || event.ctrlKey || event.target.matches('input')) return;
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault();
       select(current + (event.key === 'ArrowRight' ? 1 : -1));

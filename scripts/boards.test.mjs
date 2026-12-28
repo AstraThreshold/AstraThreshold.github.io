@@ -5,9 +5,9 @@ import { gunzipSync } from 'node:zlib';
 import { boardAssets, catalog, layerSource, views } from '../boards.js';
 import { astraGeometry } from '../board-astra.js';
 import { zoomAt } from '../board-controls.js';
-import { boardHit, orbitGuide, pinPivot } from '../board-navigator.js';
+import { boardHit, focusPoint, orbitGuide, orbitHandle, pinPivot } from '../board-navigator.js';
 import { pointerFrame } from '../board-pointer.js';
-import { boardView, displayPose, dragAngles, dragPose, posePath, turn } from '../board-rotation.js';
+import { boardView, displayPose, dragAngles, dragPose, orbitAngles, posePath, turn } from '../board-rotation.js';
 
 const close = (actual, expected) => actual.forEach((v, i) =>
   assert.ok(Math.abs(v - expected[i]) < 1e-8, v + ' differs from ' + expected[i]));
@@ -25,6 +25,50 @@ test('one gesture can change direction freely and always retraces to its startin
     assert.deepEqual(drag(start), base);
   }
   assert.deepEqual(drag({ x: 180, y: 160 }), turn(base, Math.PI / 5, 14 * Math.PI / 180));
+});
+
+test('the Shift sphere selects free, single-axis and roll handles at different zoom levels', () => {
+  const pivot = { x: 105, y: -32 };
+  const { eye, fit } = boardView(catalog[0].model, 660, 380);
+  for (const zoom of [.4, 1, 6]) {
+    const k = fit * zoom;
+    const aim = (dx, dy) => orbitHandle(pivot, { x: pivot.x + dx, y: pivot.y + dy }, 660, 380, eye, k);
+    assert.equal(aim(2, -3), 'free');
+    assert.equal(aim(95, 95), 'free');
+    for (const sign of [-1, 1]) {
+      assert.equal(aim(50 * sign, 3), 'yaw');
+      assert.equal(aim(-2, 50 * sign), 'pitch');
+      assert.equal(aim(30 * sign, 30), 'roll');
+      assert.equal(aim(30 * sign, -30), 'roll');
+    }
+  }
+});
+
+test('constrained drags ignore cross-axis motion and a repeated drag keeps its pinned center', () => {
+  const base = turn(displayPose(catalog[4].model), .9, -.37);
+  const pivot = { x: 82, y: -56 }, start = { x: 112, y: -26 }, end = { x: 112, y: -86 };
+  const next = { x: -47, y: 98 };
+  const [yaw, pitch] = dragAngles(start, next);
+  close(orbitAngles(start, next, 'free', pivot), [yaw, pitch, 0]);
+  close(orbitAngles(start, next, 'yaw', pivot), [yaw, 0, 0]);
+  close(orbitAngles(start, next, 'pitch', pivot), [0, pitch, 0]);
+  const roll = orbitAngles(start, end, 'roll', pivot);
+  close(roll, [0, 0, Math.PI / 2]);
+  const rotated = turn(base, ...roll);
+  close(rotated, base.map((v, i) => i % 3 === 0 ? -base[i+1] : i % 3 === 1 ? base[i-1] : v));
+  close(turn(rotated, ...orbitAngles(end, start, 'roll', pivot)), base);
+
+  const { eye, fit } = boardView(catalog[4].model, 660, 380);
+  const hit = focusPoint(base, fit, pivot.x, pivot.y);
+  const camera = pinPivot(hit, base, eye, fit, 0, 0)(rotated);
+  close([camera.x, camera.y], [pivot.x - pivot.y, pivot.y + pivot.x]);
+  const guide = orbitGuide(hit, pivot);
+  for (const t of [0, 500]) {
+    guide.begin();
+    guide.move(0, 0, t, false, roll[2]);
+    close(guide.sample(t).rotation, [0, 0, Math.SQRT1_2, Math.SQRT1_2]);
+    close(guide.sample(t + 300).rotation, [0, 0, 0, 1]);
+  }
 });
 
 test('entering 3D starts on the selected copper face and tilts without turning it over', () => {

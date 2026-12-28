@@ -1,8 +1,6 @@
 /* The drawing and controls share one coordinate space, in both themes. */
 .board-book {
   --plate: #16181b;
-  --plate-ink: #f6f3ed;
-  --plate-soft: #b1b3b8;
   --plate-accent: #ffa36f;
   container-type: inline-size;
 }
@@ -28,26 +26,247 @@
 .board-pager, .board-tools, .board-views { display: flex; align-items: center; }
 .board-pager { color: var(--muted); }
 .board-count { margin-inline: 5px; font: 13px/1 var(--mono); white-space: nowrap; }
-.board-pager button, .board-tools button { width: 38px; height: 38px; }
+.board-pager button { width: 38px; height: 38px; }
 .board-pager button:is(:hover, :focus-visible, [data-cursor-within]) { color: var(--accent); }
 .board-plate { display: flex; flex-direction: column; }
 .board-stage {
+  --edge: #272727;
+  --shine: inset 0 1px #ffffff18;
+  --rail: 21px;
   position: relative;
   isolation: isolate;
-  color: var(--plate-soft);
-  background: radial-gradient(ellipse at 50% 48%, #2c3137, var(--plate) 85%);
-  height: clamp(300px, 69cqw, 520px);
-  border-radius: 10px;
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr) var(--rail);
+  grid-template-rows: 24px 24px 22px 28px minmax(0, 1fr) 23px 22px;
+  height: clamp(415px, 69cqw + 55px, 575px);
+  color: #eee;
+  background: #404040;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
   overflow: hidden;
+  font: 12px/1.25 "Segoe UI", var(--sans);
+  user-select: none;
+  -webkit-user-select: none;
 }
 .board-stage::before {
   content: "";
-  position: absolute;
-  pointer-events: none;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(#d5e5ee2b .7px, transparent 1px) center / 18px 18px;
+  grid-area: 4 / 2 / 6 / 3;
+  background: #6c6968;
 }
+.board-stage:has([data-view="model"].board-viewport)::before { background: linear-gradient(#606060, #494949); }
+.board-stage button { font: inherit; border-radius: 1px; white-space: nowrap; }
+.board-stage button:focus-visible { outline-offset: -2px; }
+.board-stage button:enabled:is(:hover, :focus-visible, [data-cursor-within], [aria-expanded="true"]) {
+  color: white;
+  background-color: #6384a3;
+}
+.board-stage :is(.board-titlebar,.board-menubar,.board-docbar,.board-docs,.board-layerbar,.board-status,.board-window,.board-workspace,.board-quick,.board-actions) {
+  display: flex;
+  align-items: center;
+}
+.board-titlebar {
+  grid-area: 1 / 1 / 2 / -1;
+  background: #4e4e4e;
+  padding-left: 2px;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.board-quick { margin-right: auto; }
+.board-quick > * { display: grid; place-content: center; width: 22px; height: 21px; }
+.board-quick > :first-child { border-right: 1px solid #373737; margin-right: 3px; }
+.board-quick button:disabled { opacity: .8; }
+/* Native 1x icon positions from the two Altium documentation toolbars.
+   https://www.altium.com/documentation/altium-designer/design-environment-elements */
+.board-quick > *::before, .board-actions > :not(:last-child)::before, .board-docs button::before {
+  content: "";
+  display: block;
+  background: url("assets/icons/pcb-quick.webp") var(--icon-x) -10px no-repeat;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+.board-quick > :first-child { --icon-x: -10px; }
+.board-quick > :first-child::before { clip-path: inset(0 2px); }
+.board-quick > :nth-child(2) { --icon-x: -34px; }
+.board-quick > :nth-child(3) { --icon-x: -56px; }
+.board-quick > :nth-child(4) { --icon-x: -78px; }
+.board-quick > :nth-child(5) { --icon-x: -100px; }
+.board-quick > :nth-child(6) { --icon-x: -121px; }
+.board-filename { overflow: hidden; text-overflow: ellipsis; padding-left: 6px; }
+.board-editor-name { margin-left: 4px; padding-right: 6px; }
+.board-titlebar .board-search {
+  display: flex;
+  flex: none;
+  width: 83px;
+  height: 18px;
+  gap: 4px;
+  padding: 0 5px;
+  margin-left: auto;
+  background: #303030;
+  box-shadow: inset 0 0 0 1px #252525;
+  border-radius: 3px;
+  color: #ccc;
+}
+.board-titlebar svg { width: 13px; height: 13px; }
+.board-window { flex: none; align-self: start; margin-right: 4px; }
+.board-window button { width: 26px; height: 18px; }
+.board-window [data-tool="close"] { background: #a80000; }
+.board-window [data-tool="close"]:enabled:hover { background-color: #d41919; }
+.board-menubar {
+  grid-area: 2 / 1 / 3 / -1;
+  padding-inline: 4px;
+  border-bottom: 1px solid #363636;
+}
+.board-menubar > button {
+  display: inline-block;
+  height: 21px;
+  padding: 0 7px;
+}
+.board-menubar > button::first-letter { text-decoration: underline; text-underline-offset: 2px; }
+.board-menubar > button:disabled { opacity: .76; }
+.board-workspace { margin-left: auto; }
+.board-workspace button { height: 20px; padding-inline: 5px; display: flex; gap: 4px; }
+.board-workspace svg { width: 13px; height: 13px; }
+.board-workspace button:last-child { border-left: 1px solid #2f2f2f; font-size: 11px; }
+.board-workspace button:last-child svg { width: 18px; height: 15px; }
+.board-docbar {
+  grid-area: 3 / 2;
+  overflow: hidden;
+  background: #353535;
+  border-inline: 1px solid var(--edge);
+  box-shadow: inset 0 -1px #252525;
+}
+.board-docbar > button { width: 20px; height: 100%; flex: none; }
+.board-docbar svg { width: 14px; }
+.board-docs, .board-views {
+  position: relative;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.board-docs::-webkit-scrollbar, .board-views::-webkit-scrollbar { display: none; }
+.board-docs { width: 100%; height: 100%; }
+.board-docs button {
+  flex: none;
+  display: flex;
+  height: 100%;
+  padding: 0 7px 0 4px;
+  gap: 4px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  font-size: 11px;
+}
+.board-docs button::before { background: url("assets/icons/pcb-active.webp") -8px -6px no-repeat; height: 14px; }
+.board-docs button[aria-pressed="true"] { background: #565656; border-color: #242424; border-radius: 3px 3px 0 0; color: white; }
+.board-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding-top: 2px;
+}
+.board-dock-left { grid-area: 3 / 1 / 7 / 2; }
+.board-dock-right { grid-area: 3 / 3 / 7 / 4; }
+.board-dock button {
+  display: block;
+  writing-mode: vertical-rl;
+  padding: 5px 0;
+  width: 18px;
+  font-size: 11px;
+  background: linear-gradient(90deg, #515151, #414141);
+  border: 1px solid #272727;
+  border-radius: 3px;
+  box-shadow: inset 1px 0 #ffffff17;
+}
+.board-dock-left button { transform: rotate(180deg); }
+.board-actions {
+  grid-area: 4 / 2;
+  justify-self: center;
+  align-self: start;
+  margin-top: 1px;
+  z-index: 1;
+  background: #353537;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 1px 1px #0003;
+}
+.board-actions button { width: 28px; height: 26px; overflow: hidden; }
+.board-actions > :not(:last-child)::before {
+  width: 28px;
+  height: 26px;
+  clip-path: inset(0 0 1px);
+  background: url("assets/icons/pcb-active.webp") var(--icon-x) -30px no-repeat;
+}
+.board-actions button:enabled:is(:hover, :focus-visible, [data-cursor-within], [aria-expanded="true"])::before {
+  filter: brightness(1.4);
+}
+.board-actions > :nth-child(1) { --icon-x: -20px; }
+.board-actions > :nth-child(2) { --icon-x: -48px; }
+.board-actions > :nth-child(3) { --icon-x: -76px; }
+.board-actions > :nth-child(4) { --icon-x: -104px; }
+.board-actions > :nth-child(5) { --icon-x: -132px; }
+.board-actions > :nth-child(6) { --icon-x: -160px; }
+.board-actions > :nth-child(7) { --icon-x: -188px; }
+.board-actions > :nth-child(8) { --icon-x: -216px; }
+.board-actions > :nth-child(9) { --icon-x: -244px; }
+.board-actions > :nth-child(10) { --icon-x: -272px; }
+.board-actions > :nth-child(11) { --icon-x: -300px; }
+.board-actions > :nth-child(12) { --icon-x: -328px; }
+.board-actions > :nth-child(13) { --icon-x: -356px; }
+.board-actions > :nth-child(14) { --icon-x: -384px; }
+.board-actions button:disabled { opacity: .85; }
+.board-stage:has(.board-viewport[data-view="model"]) .board-actions button:disabled:nth-child(n+7) { filter: grayscale(1); opacity: .52; }
+.board-actions [aria-pressed="true"] { box-shadow: inset 0 -2px #76c2f4; }
+.board-actions [data-board-grid][aria-pressed="false"]::before { filter: grayscale(1) brightness(.74); }
+.board-actions svg { width: 15px; height: 15px; }
+.board-stage.hide-panels { --rail: 0px; grid-template-rows: 24px 0 22px 0 minmax(0, 1fr) 23px 22px; }
+.board-stage.hide-panels :is(.board-dock,.board-menubar,.board-actions) { display: none; }
+.board-stage.is-minimized { height: 26px; }
+.board-stage.is-minimized > :not(.board-titlebar) { display: none; }
+.board-stage.is-minimized .board-window [data-tool="min"] { background: #6384a3; }
+.board-popup input {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  padding: 5px;
+  border: 1px solid var(--edge);
+  background: #303030;
+  color: white;
+}
+.board-popup {
+  position: absolute;
+  z-index: 3;
+  width: min(232px, 100%);
+  left: clamp(0px, var(--menu-x), 100% - 232px);
+  max-height: calc(100% - 103px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #1d1e20;
+  background: #37393c;
+  box-shadow: var(--shine), 0 5px 18px #0006;
+  border-radius: 3px;
+  padding: 3px;
+  font-size: 12px;
+  scrollbar-width: thin;
+}
+.board-popup > :is(button, div) {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 7px;
+  min-height: 30px;
+  padding: 3px 8px;
+  text-align: left;
+}
+.board-popup button::before { content: ""; width: 9px; }
+.board-popup button.is-current::before {
+  width: 9px;
+  height: 5px;
+  transform: translateY(-2px) rotate(-45deg);
+  border: solid #ffcb70;
+  border-width: 0 0 2px 2px;
+}
+.board-popup span { margin-left: auto; color: #c2c6cd; font-size: 11px; white-space: nowrap; }
 .board-viewport, .board-index button {
   display: grid;
   place-items: center;
@@ -56,69 +275,109 @@
   -webkit-user-select: none;
 }
 .board-viewport {
-  position: absolute;
-  inset: 39px 8px 48px;
+  grid-area: 5 / 2;
+  position: relative;
   overflow: hidden;
   cursor: zoom-in;
 }
+.board-stage.show-grid .board-viewport::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  background: radial-gradient(#f3f3f34a .8px, transparent 1px) center / 16px 16px;
+}
 .board-viewport:is([data-view="model"], .is-zoomed) { touch-action: none; cursor: grab; }
 .board-viewport[data-gesture] { cursor: grabbing; }
-.board-stage:has(:where(.board-views:empty)) .board-viewport { bottom: 24px; }
 .board-art { display: block; position: relative; pointer-events: none; }
 .board-art img { width: auto; height: auto; max-width: 100cqw; max-height: 100cqh; }
 .board-viewport .board-art {
   filter: drop-shadow(0 4px 6px #0004);
   transition: opacity .18s;
 }
+.board-viewport .board-art img { max-width: 94cqw; max-height: 93cqh; }
 .board-viewport .is-loading { opacity: 0; }
 /* Keep the destination image measurable while its texture is on the PCB. */
 .board-viewport .board-art:has(+ .board-model:not([hidden], .is-loading)) { visibility: hidden; }
-.board-views {
-  position: absolute;
-  bottom: 6px;
-  left: 50%;
-  transform: translateX(-50%);
-  gap: 4px;
-  font: 13px/1 var(--sans);
+/* The swatch at the left of the layer strip follows the selected tab. */
+.board-layerbar {
+  grid-area: 6 / 2;
+  padding-inline: 5px;
+  gap: 1px;
+  background: #393a3d;
+  box-shadow: var(--shine);
+  border-top: 1px solid var(--edge);
+  font-size: 11px;
+  white-space: nowrap;
 }
-.board-views button {
+.board-layerbar button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 38px;
-  min-width: 48px;
-  padding: 0 10px;
-  gap: 7px;
-  white-space: nowrap;
-  position: relative;
+  flex: none;
+  height: 19px;
+  gap: 5px;
+  padding-inline: 7px;
+  color: #e8e9ec;
+  border: 1px solid #292a2c;
+  border-top-color: #505256;
+  background-color: #333437;
+  border-radius: 0 0 3px 3px;
 }
-.board-views button::after {
+.board-layerbar > button { height: 19px; padding-inline: 0; border-radius: 2px; background-color: #4b4c50; }
+.board-layerbar > [data-board-stack] { gap: 3px; padding-inline: 4px; margin-right: 3px; }
+.board-layerbar > [data-board-stack]::before, .board-views button::before {
   content: "";
-  position: absolute;
-  inset: auto 10px 3px;
-  height: 2px;
-  background: currentColor;
-  transform: scaleX(0);
-  transition: transform .18s;
-}
-.board-views button[aria-pressed="true"] { color: var(--plate-ink); font-weight: 600; }
-.board-views button[aria-pressed="true"]::after { transform: scaleX(1); }
-.board-views button:not([data-view="model"])::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
   background: var(--layer);
+  box-shadow: inset 0 0 0 1px #ffffff5c, 0 0 0 1px #0004;
 }
-.board-views [data-view="model"] { font: 600 14px/1 var(--mono); }
-.board-views [data-view="model"][aria-pressed="true"] { color: var(--plate-accent); }
-.board-views [data-view="all"] { --layer: linear-gradient(135deg, #ff4651 50%, #638aff 50%); }
-.board-views [data-view="top"] { --layer: #ff4651; }
-.board-views [data-view="l2"] { --layer: #38c6a1; }
-.board-views [data-view="l3"] { --layer: #ffbd40; }
-.board-views [data-view="l4"] { --layer: #ea78f8; }
-.board-views [data-view="l5"] { --layer: #5ccaff; }
-.board-views [data-view="back"] { --layer: #638aff; }
+.board-layerbar > [data-board-stack]::before { width: 17px; height: 11px; }
+.board-layerbar svg { width: 16px; height: 16px; }
+.board-views { margin-left: 3px; gap: 1px; }
+.board-views button[aria-pressed="true"] {
+  color: #fff;
+  font-weight: 600;
+  background: #57595d;
+  border-color: #74767a #242528 #242528 #66686d;
+  box-shadow: var(--shine);
+}
+.board-views [data-view="model"] { --layer: #f2ae45; }
+.board-layerbar[data-layer="all"], .board-views [data-view="all"] { --layer: linear-gradient(135deg, #ff4545 50%, #586bff 50%); }
+.board-layerbar:is([data-layer="model"], [data-layer="top"]), .board-views [data-view="top"] { --layer: #f91818; }
+.board-layerbar[data-layer="l2"], .board-views [data-view="l2"] { --layer: #00c17b; }
+.board-layerbar[data-layer="l3"], .board-views [data-view="l3"] { --layer: #c79a04; }
+.board-layerbar[data-layer="l4"], .board-views [data-view="l4"] { --layer: #5ed2e5; }
+.board-layerbar[data-layer="l5"], .board-views [data-view="l5"] { --layer: #ac73ef; }
+.board-layerbar[data-layer="back"], .board-views [data-view="back"] { --layer: #244dff; }
+.board-status {
+  grid-area: 7 / 1 / 8 / -1;
+  padding-inline: 7px 4px;
+  gap: 8px;
+  color: #e2e2e2;
+  border-top: 1px solid var(--edge);
+  box-shadow: var(--shine);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.board-status > button {
+  padding: 0 6px;
+  height: 18px;
+  border: 1px solid var(--edge);
+  box-shadow: var(--shine);
+  background: #515151;
+  border-radius: 2px;
+}
+.board-layout { border-right: 1px solid #666; padding-right: 8px; }
+.board-tools { margin-left: auto; }
+.board-tools button { width: 20px; height: 18px; }
+.board-tools [data-board-fit] { width: 40px; font-variant-numeric: tabular-nums; }
+.board-tools svg { width: 15px; height: 15px; }
+.board-stage:has([data-gesture="zoom"]) [data-board-fit] { color: var(--plate-accent); }
+.board-viewport:not([data-orbit]) ~ .board-status [data-orbit-hint],
+.board-viewport[data-orbit] ~ .board-status [data-view-hint] { display: none; }
 .board-book [hidden] { display: none; }
 .board-model {
   position: absolute;
@@ -130,35 +389,27 @@
   filter: drop-shadow(0 9px 10px #0005);
 }
 .board-model:active { cursor: grabbing; }
+/* Shift can trigger the browser's keyboard ring on a mouse-focused canvas. */
+.board-model:focus { outline: none; }
+html:not([data-input-mode="pointer"]) .board-viewport:not([data-gesture], [data-orbit]) .board-model:focus-visible {
+  outline: 2px solid var(--plate-accent);
+  outline-offset: -2px;
+}
 .board-viewport:has(.board-art[hidden] + canvas.is-loading:not([hidden]))::after {
   content: "3D";
   font: 16px var(--mono);
   letter-spacing: .12em;
 }
-.board-book [data-board-reset]:not([hidden]) {
-  position: absolute;
-  left: 9px;
-  top: 6px;
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  padding: 0 8px;
-  height: 32px;
-  font: 12px var(--sans);
-}
-.board-book [data-board-reset] svg { width: 15px; }
 /* The 3D pointer is rendered with the PCB depth buffer. */
 .adaptive-cursor[data-mode="board"]::before { display: none; }
-.board-tools {
-  position: absolute;
-  right: 8px;
-  top: 3px;
-  font: 12px/1 var(--mono);
+/* Keep a fine sight visible while choosing a handle on the pinned sphere. */
+body:has(.board-viewport[data-orbit]:not([data-gesture])) > .adaptive-cursor[data-mode="board"]::before {
+  display: block;
+  inset: -2.5px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 0 1px #291805c9;
 }
-.board-tools [data-board-fit] { width: 46px; }
-.board-tools svg { width: 17px; }
-.board-stage:has([data-gesture="zoom"]) [data-board-fit] { color: var(--plate-accent); }
-.board-stage button:enabled:is(:hover, :focus-visible, [data-cursor-within]) { color: var(--plate-ink); }
 .board-caption, .board-specs { display: flex; align-items: center; flex-wrap: wrap; }
 .board-caption { gap: 4px 16px; padding: 13px 0 16px; }
 .board-name { font: italic 600 21px/1.5 var(--project-title); font-synthesis: none; font-feature-settings: "ss01" 1; }
@@ -190,33 +441,64 @@
 .board-index button:focus-visible { outline-offset: -2px; }
 .board-views:empty { display: none; }
 
+@container (min-width: 641px) and (max-width: 760px) {
+  .board-views:has([data-view="l5"]) button { padding-inline: 3px; gap: 3px; }
+}
+@container (min-width: 641px) and (max-width: 673px) {
+  .board-layerbar:has([data-view="l5"]) > [data-board-stack] { display: none; }
+}
+@container (max-width: 700px) {
+  .board-views button { padding-inline: 5px; gap: 4px; }
+  .board-menubar > button { padding-inline: 6px; }
+}
+@container (max-width: 640px) {
+  .board-views button { font-size: 0; padding-inline: 7px; gap: 0; }
+  .board-views button::after { content: attr(data-short); margin-left: 5px; font-size: 12px; }
+  .board-menubar > button { padding-inline: 5px; font-size: 11px; }
+  .board-workspace button:last-child { display: none; }
+  .board-status > [data-orbit-hint], html[lang=en] .board-status > [data-view-hint] { display: none; }
+}
+@container (max-width: 555px) {
+  .board-stage { --rail: 0px; }
+  .board-dock, .board-titlebar .board-search, .board-menubar > button:disabled { display: none; }
+  .board-window { margin-left: auto; }
+  .board-window button { width: 21px; }
+  .board-status [data-view-hint] { display: none; }
+  .board-layerbar > [data-board-stack] { display: none; }
+  .board-views button { padding-inline: 5px; }
+}
+@container (max-width: 470px) {
+  .board-stage { grid-template-rows: 24px 24px 24px 28px minmax(0, 1fr) 31px 24px; }
+  .board-stage.hide-panels { grid-template-rows: 24px 0 24px 0 minmax(0, 1fr) 31px 24px; }
+  .board-actions button { width: 22px; }
+  .board-actions > :not(:last-child)::before { transform: scale(.8); }
+  .board-quick > :is(:nth-child(2), :nth-child(3)) { display: none; }
+  .board-layerbar > button { display: none; }
+  .board-layerbar { padding-inline: 3px; }
+  .board-views { width: 100%; margin-left: 0; }
+  .board-views button { flex: 1 0 auto; padding-inline: 3px; height: 27px; }
+  .board-views button::before { width: 8px; height: 8px; }
+  .board-views button::after { margin-left: 3px; font-size: 11px; }
+}
+@container (max-width: 385px) {
+  .board-menubar > [data-menu="info"], .board-menubar > [data-menu="window"] { display: none; }
+  .board-actions button:disabled:nth-child(n+11) { display: none; }
+  .board-window button { width: 18px; }
+  .board-views button { padding-inline: 2px; }
+  .board-views button::before { width: 6px; height: 7px; }
+  .board-views button::after { margin-left: 2px; }
+}
+@container (max-width: 325px) {
+  .board-menubar > button { padding-inline: 4px; }
+  .board-quick > :nth-child(n+5) { display: none; }
+}
 @container (max-width: 560px) {
-  .board-tools { right: 4px; }
-  .board-tools button { width: 32px; }
-  .board-book [data-board-reset] span { display: none; }
-
-  .board-views { gap: 1px; }
-  .board-views button { min-width: 35px; padding-inline: 7px; gap: 4px; }
-  .board-views button::after { inset-inline: 5px; }
-  .board-book [data-board-reset] { left: 3px; }
-
   .board-book .section-heading { gap: 9px; margin-bottom: 12px; }
   .board-count { margin-inline: 1px; font-size: 12px; }
   .board-specs { width: 100%; font-size: 11px; }
   .board-name { font-size: 19px; }
   .board-caption { padding-block: 11px; gap: 1px 12px; }
-  .board-stage { height: clamp(310px, 106cqw, 430px); }
-  .board-viewport { inset: 39px 4px 47px; }
-}
-@container (max-width: 420px) {
-  .board-views { font-size: 12px; }
-  .board-views button { padding-inline: 5px; min-width: 31px; }
-  .board-views button:not([data-view="model"])::before { width: 6px; height: 6px; }
-}
-@container (max-width: 360px) {
-  .board-views button { padding-inline: 4px; min-width: 28px; }
-  html[lang=en] .board-views { font-size: 11px; }
-  .board-views button:not([data-view="model"])::before { display: none; }
+  .board-stage { height: clamp(370px, 106cqw + 55px, 488px); }
 }
 @container (max-width: 344px) {
   .board-book .section-heading { gap: 7px; }
@@ -224,5 +506,5 @@
   .board-book .section-rule { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .board-book :is(.board-art, button), .board-views button::after { transition: none; }
+  .board-book :is(.board-art, button) { transition: none; }
 }

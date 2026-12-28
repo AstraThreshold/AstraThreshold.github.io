@@ -75,7 +75,7 @@
 </head>
 <body>
   <noscript><style>
-    .header-controls, .refresh-count, .oled-playground, .gallery-tools, .board-book button, .board-pager, .board-views, .board-tools { display: none !important; }
+    .header-controls, .refresh-count, .oled-playground, .gallery-tools, .board-book button, .board-pager, .board-stage > :not(.board-viewport) { display: none !important; }
     .site-banner { position: static; }
     .photo-wall { mask-image: none; }
   </style></noscript>
@@ -294,21 +294,103 @@
             </div>
             <figure class="board-plate">
               <div class="board-stage">
+                <div class="board-titlebar">
+                  <div class="board-quick">
+                    <span aria-hidden="true"></span>
+                    <button type="button" disabled aria-label="Save"></button>
+                    <button type="button" disabled aria-label="Save all"></button>
+                    <button type="button" data-menu="project" aria-label="Open Project"></button>
+                    <button type="button" data-tool="prev" aria-label="Previous board"></button>
+                    <button type="button" data-tool="next" aria-label="Next board"></button>
+                  </div>
+                  <span class="board-filename">neuron.PrjPcb</span>
+                  <span class="board-editor-name"> - Altium Designer</span>
+                  <button type="button" class="board-search" data-menu="search" aria-label="Search">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4"/><path d="m10 10 4 4"/></svg>Search
+                  </button>
+                  <div class="board-window">
+                    <button type="button" data-tool="min" aria-label="Minimize"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12h8"/></svg></button>
+                    <button type="button" data-tool="expand" aria-label="Toggle panels" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10v8H3zM3 6h10"/></svg></button>
+                    <button type="button" data-tool="close" aria-label="Close document"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
+                  </div>
+                </div>
+                <div class="board-menubar">
+                  <button type="button" data-menu="file">File</button>
+                  <button type="button" disabled>Edit</button>
+                  <button type="button" data-menu="view">View</button>
+                  <button type="button" data-menu="project">Project</button>
+                  <button type="button" disabled>Place</button>
+                  <button type="button" data-menu="layers">Design</button>
+                  <button type="button" data-menu="tools">Tools</button>
+                  <button type="button" disabled>Route</button>
+                  <button type="button" data-menu="info">Reports</button>
+                  <button type="button" data-menu="window">Window</button>
+                  <button type="button" data-menu="help">Help</button>
+                  <div class="board-workspace">
+                    <button type="button" data-board-reset aria-label="重置视角">
+                      <svg viewBox="0 0 16 16" aria-hidden="true"><path stroke="none" fill="currentColor" d="M.5 8 8 1l7.5 7H13v6H9.5v-4h-3v4H3V8Z"/></svg>
+                    </button>
+                    <button type="button" data-menu="view" aria-label="View Configuration">
+                      <svg viewBox="0 0 16 16" aria-hidden="true"><path stroke-width="4" stroke-dasharray="2 2.3" d="M13.5 8a5.5 5.5 0 1 1-11 0 5.5 5.5 0 1 1 11 0"/><circle cx="8" cy="8" r="4" stroke-width="3"/></svg>
+                    </button>
+                    <button type="button" data-menu="project" aria-label="WoooLAB">
+                      <svg viewBox="0 0 20 16" aria-hidden="true"><path d="M5 14a4 4 0 0 1-1-8 6 6 0 0 1 11 1 3.5 3.5 0 0 1 0 7Z" fill="#5297e5" stroke="#3866a7"/><circle cx="15.5" cy="12" r="3.5" stroke="#364952" fill="#68be62"/></svg>WoooLAB
+                    </button>
+                  </div>
+                </div>
+                <div class="board-docbar">
+                  <div class="board-docs" role="group" aria-label="PCB documents"></div>
+                  <button type="button" data-menu="window" aria-label="Open documents"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" stroke="none" d="M3 6h10l-5 5Z"/></svg></button>
+                </div>
+                <div class="board-dock board-dock-left">
+                  <button type="button" data-menu="project">Projects</button>
+                  <button type="button" data-menu="layers">PCB</button>
+                </div>
+                <div class="board-dock board-dock-right">
+                  <button type="button" data-menu="info">Properties</button>
+                  <button type="button" data-menu="view">View Configuration</button>
+                </div>
+                <div class="board-actions">
+                  <button type="button" data-menu="layers" aria-label="Layer filter"></button>
+                  <button type="button" disabled aria-label="Snap"></button>
+                  <button type="button" data-board-grid aria-pressed="false" aria-label="显示网格"></button>
+                  <button type="button" data-tool="fit" aria-label="Fit board"></button>
+                  <button type="button" data-menu="info" aria-label="Board information"></button>
+                  <button type="button" data-menu="project" aria-label="Projects"></button>
+                  <button type="button" disabled aria-label="Route"></button>
+                  <button type="button" disabled aria-label="Tune"></button>
+                  <button type="button" disabled aria-label="Place via"></button>
+                  <button type="button" disabled aria-label="Place polygon"></button>
+                  <button type="button" disabled aria-label="Place keepout"></button>
+                  <button type="button" disabled aria-label="Dimension"></button>
+                  <button type="button" disabled aria-label="Text"></button>
+                  <button type="button" disabled aria-label="Line"></button>
+                  <button type="button" data-board-model aria-label="三维视图">
+                    <svg viewBox="0 0 18 18" aria-hidden="true"><path d="m2 8 3-6h8l3 6-3 8H5Z" fill="#909799" stroke="#c4c9c9"/><path fill="#56bfe2" stroke="#8bcadc" d="M9 2h4l3 6-3 8H9Z"/></svg>
+                  </button>
+                </div>
+                <div class="board-popup" id="board-popup" hidden></div>
                 <div class="board-viewport">
                   <div class="board-art">
                     <img src="assets/boards/neuron-model-mini.webp" loading="lazy" decoding="async" draggable="false" alt="neuron 核心板，ESP32 与 K210">
                   </div>
                   <canvas class="board-model" hidden tabindex="0" role="img"></canvas>
                 </div>
-                <button type="button" data-board-reset hidden>
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>
-                  <span></span>
-                </button>
-                <div class="board-views" role="group" aria-label="视图"></div>
-                <div class="board-tools">
-                  <button type="button" data-board-out aria-label="缩小"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-                  <button type="button" data-board-fit aria-label="还原大小">100%</button>
-                  <button type="button" data-board-in aria-label="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+                <div class="board-layerbar">
+                  <button type="button" data-board-stack aria-label="叠层">LS</button>
+                  <button type="button" data-layer-prev aria-label="上一视图"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" stroke="none" d="M10.5 3v10L5 8Z"/></svg></button>
+                  <button type="button" data-layer-next aria-label="下一视图"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" stroke="none" d="M5.5 3v10L11 8Z"/></svg></button>
+                  <div class="board-views" role="group" aria-label="视图"></div>
+                </div>
+                <div class="board-status">
+                  <span class="board-layout"></span>
+                  <span data-view-hint></span><span data-orbit-hint></span>
+                  <div class="board-tools">
+                    <button type="button" data-board-out aria-label="缩小"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+                    <button type="button" data-board-fit aria-label="还原大小">100%</button>
+                    <button type="button" data-board-in aria-label="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+                  </div>
+                  <button type="button" data-menu="panels">Panels</button>
                 </div>
               </div>
               <figcaption class="board-caption" aria-live="polite" aria-atomic="true">

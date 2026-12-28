@@ -1,8 +1,8 @@
 import { astraShading, loadAstra } from './board-astra.js';
 import { inflateMesh } from './oled-model.js';
-import { boardHit, boardNavigator, orbitGuide, pinPivot } from './board-navigator.js';
+import { boardHit, boardNavigator, focusPoint, orbitGuide, orbitHandle, pinPivot } from './board-navigator.js';
 import { boardPointer } from './board-pointer.js';
-import { boardView, displayPose, dragAngles, dragPose, posePath } from './board-rotation.js';
+import { boardView, displayPose, dragPose, orbitAngles, posePath, turn } from './board-rotation.js';
 
 // The STEP assemblies and bare boards share the same Gerber textures.
 const vertex = `#version 300 es
@@ -314,7 +314,7 @@ export function boardModel(canvas, unavailable) {
     }
     const state = guide?.sample(performance.now(), reduced.matches);
     if (state) {
-      navigator(guide.hit, state, pose, eye, k, w, h, x, y);
+      navigator(guide.hit, state, pose, eye, k, w, h, x, y, guide.handle);
       if (state.animate) schedule();
     } else {
       guide = null;
@@ -427,19 +427,40 @@ export function boardModel(canvas, unavailable) {
     transition = null;
     schedule();
   }
-  function startDrag(point) {
-    interrupt();
-    const rotate = dragPose(pose, point);
+  function aimOrbit(point) {
+    if (!visible || !selected || loaded !== selected || !gl || transition) return null;
     const rect = canvas.getBoundingClientRect();
     const { eye, fit } = boardView(selected.model, rect.width, rect.height);
-    const hit = boardHit(loaded === selected && geometryBuffer, pose, eye, fit * scale, point.x - tx, point.y - ty);
-    const pinned = pinPivot(hit, pose, eye, fit * scale, tx, ty);
-    guide = orbitGuide(hit);
+    const k = fit * scale;
+    if (!guide?.held || !guide.pivot) {
+      const x = point.x - tx, y = point.y - ty;
+      const hit = boardHit(geometryBuffer, pose, eye, k, x, y, focusPoint(pose, k, x, y));
+      guide = orbitGuide(hit, point);
+    }
+    const handle = orbitHandle(guide.pivot, point, rect.width, rect.height, eye, k);
+    if (guide.handle !== handle) {
+      guide.handle = handle;
+      schedule();
+    }
+    return handle;
+  }
+  function startDrag(point, useGuide = false) {
+    interrupt();
+    const rect = canvas.getBoundingClientRect();
+    const { eye, fit } = boardView(selected.model, rect.width, rect.height);
+    if (!useGuide || !guide?.held || !guide.pivot) {
+      const hit = boardHit(loaded === selected && geometryBuffer, pose, eye, fit * scale, point.x - tx, point.y - ty);
+      guide = orbitGuide(hit);
+    }
+    const active = guide, base = pose;
+    active.begin();
+    const pinned = pinPivot(active.hit, base, eye, fit * scale, tx, ty);
     schedule();
     return next => {
-      if (!guide?.held) return;
-      guide.move(...dragAngles(point, next), performance.now(), reduced.matches);
-      pose = rotate(next);
+      if (guide !== active || !active.held) return;
+      const [yaw, pitch, roll] = orbitAngles(point, next, active.handle, active.pivot);
+      active.move(yaw, pitch, performance.now(), reduced.matches, roll);
+      pose = turn(base, yaw, pitch, roll);
       return pinned(pose);
     };
   }
@@ -467,7 +488,7 @@ export function boardModel(canvas, unavailable) {
       transition = source;
       load();
     },
-    showLayer, startDrag, reset, interrupt,
+    showLayer, aimOrbit, startDrag, reset, interrupt,
     endDrag(cancelled) {
       if (!guide) return;
       if (cancelled || reduced.matches) guide = null;
