@@ -270,9 +270,9 @@ export function boardModel(canvas, unavailable) {
     frame = 0;
     if (!selected || loaded !== selected || !visible || canvas.hidden || transition?.waiting) return;
     const box = canvas.getBoundingClientRect();
-    if (transition?.image) {
+    if (transition?.finish) {
       const { image, back } = transition;
-      enterModel(transition, box, !reduced.matches && plateFrame(image, back, box));
+      enterModel(transition, box, !reduced.matches && image && plateFrame(image, back, box));
     }
     const { width: w, height: h } = box;
     if (!w || !h) return;
@@ -463,7 +463,7 @@ export function boardModel(canvas, unavailable) {
       selected = board;
       canvas.hidden = false;
       canvas.classList.add('is-loading');
-      pose = displayPose(board.model);
+      pose = displayPose(board.model, 1, source?.back);
       transition = source;
       load();
     },

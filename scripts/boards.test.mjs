@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
-import { boardAssets, catalog, views } from '../boards.js';
+import { boardAssets, catalog, layerSource, views } from '../boards.js';
 import { astraGeometry } from '../board-astra.js';
 import { zoomAt } from '../board-controls.js';
 import { boardHit, orbitGuide, pinPivot } from '../board-navigator.js';
@@ -34,6 +34,19 @@ test('entering 3D starts on the selected copper face and tilts without turning i
     assert.equal(flat[0], flat[8]);
     assert.equal(flat[4], 1);
     for (const t of [.1,.5,.8,1]) assert.ok(displayPose(model, t, back)[8] * flat[8] > 0);
+  }
+});
+
+test('the selected face survives a slow, failed or cached layer image', () => {
+  for (const image of [
+    { complete: false, naturalWidth: 0 }, { complete: false, naturalWidth: 198 },
+    { complete: true, naturalWidth: 0 }, { complete: true, naturalWidth: 1760 }
+  ]) {
+    for (const view of ['top', 'all', 'l5', 'back']) {
+      const source = layerSource(view, image);
+      assert.equal(source.back, view === 'back');
+      assert.equal(source.image, image.naturalWidth === 1760 ? image : null);
+    }
   }
 });
 

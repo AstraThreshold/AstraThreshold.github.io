@@ -26,6 +26,12 @@ export function views(board) {
   return ['model', 'all', 'top', ...inner, 'back'];
 }
 
+// A slow or failed plot can skip the crossfade. The selected face still
+// determines which way the assembly should point when returning to 3D.
+export function layerSource(view, image, finish) {
+  return { back: view === 'back', image: image.complete && image.naturalWidth ? image : null, finish };
+}
+
 // Only the displayed plates, thumbnails and lightweight viewer meshes ship.
 export function boardAssets() {
   return catalog.flatMap(board => [
@@ -137,18 +143,18 @@ export function initBoards(language) {
     if (viewport.dataset.board !== board.id || viewport.dataset.view !== view) {
       const previous = viewport.dataset.view;
       const fromLayer = viewport.dataset.board === board.id && previous !== 'model';
-      const toModel = fromLayer && isModel && image.complete && image.naturalWidth;
+      const source = fromLayer && isModel ? layerSource(previous, image, () => {
+        art.hidden = true;
+        zoom.reset();
+      }) : null;
       viewport.dataset.board = board.id;
       viewport.dataset.view = view;
-      art.hidden = isModel && !toModel;
+      art.hidden = isModel && !source?.image;
       canvas.inert = !isModel;
-      if (!fromLayer || (isModel && !toModel)) zoom.reset();
+      if (!fromLayer) zoom.reset();
       if (!isModel) return model.showLayer(board, image, view === 'back');
       // Keep the previous plate in place until the WebGL resources are ready.
-      model.set(board, toModel ? {
-        image, back: previous === 'back',
-        finish() { art.hidden = true; zoom.reset(); }
-      } : null);
+      model.set(board, source);
     }
   }
 
