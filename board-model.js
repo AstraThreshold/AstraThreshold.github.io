@@ -247,21 +247,17 @@ export function boardModel(canvas, unavailable) {
     if (from && !reduced.matches) transition = flight(from, modelFrame(box), false);
   }
 
-  async function showLayer(board, image, back) {
+  async function showLayer(board, ready, back) {
     pointer = guide = null;
-    if (selected !== board || !lastFrame || !visible || !gl || reduced.matches) return hideModel();
-    // Keep the current frame until the selected layer decodes. Switching
-    // layers or reversing direction invalidates this pending operation.
+    if (selected !== board || !lastFrame || !visible || !gl) return hideModel();
+    // Keep the last rendered frame until the replacement is on the page,
+    // even when the user skips the animation by zooming or panning.
     const pending = transition = { outgoing: true, waiting: true };
-    try {
-      await image.decode();
-    } catch {
-      if (transition === pending) hideModel();
-      return;
-    }
+    const image = await ready;
     if (transition !== pending) return;
+    if (!image || !visible || reduced.matches || pending.interrupted) return hideModel();
     const to = plateFrame(image, back, canvas.getBoundingClientRect());
-    if (!to || !visible) return hideModel();
+    if (!to) return hideModel();
     transition = flight(lastFrame, to, true);
     schedule();
   }
@@ -422,6 +418,10 @@ export function boardModel(canvas, unavailable) {
       schedule();
     }
     if (!transition) return;
+    if (transition.waiting) {
+      transition.interrupted = true;
+      return;
+    }
     if (transition.outgoing) return hideModel();
     transition.finish?.();
     transition = null;

@@ -30,7 +30,7 @@ export function views(board) {
 // A slow or failed plot can skip the crossfade. The selected face still
 // determines which way the assembly should point when returning to 3D.
 export function layerSource(view, image, finish) {
-  return { back: view === 'back', image: image.complete && image.naturalWidth ? image : null, finish };
+  return { back: view === 'back', image: image?.complete && image.naturalWidth ? image : null, finish };
 }
 
 // Only the displayed plates, thumbnails and lightweight viewer meshes ship.
@@ -50,7 +50,8 @@ export function initBoards(language) {
   const book = $('.board-book');
   const viewport = $('.board-viewport');
   const art = $('.board-art');
-  const image = art.querySelector('img');
+  let image = art.querySelector('img');
+  let pendingLayer;
   const index = $('.board-index');
   const choices = $('.board-views');
   const canvas = $('.board-model');
@@ -97,6 +98,47 @@ export function initBoards(language) {
     }
   }
 
+  // Decode off-screen so a slow or superseded request never replaces
+  // the last usable drawing with an empty image.
+  async function prepareLayer(board, mode, alt) {
+    const src = asset(board, mode);
+    const next = image.getAttribute('src') === src ? image : new Image();
+    pendingLayer = next;
+    next.draggable = false;
+    next.alt = alt;
+    if (next !== image) next.src = src;
+    try {
+      await next.decode();
+    } catch (error) {
+      if (pendingLayer !== next) return null;
+      pendingLayer = null;
+      console.warn('Could not load PCB layer.', error);
+      if (image.dataset.board === board.id && canvas.hidden) view = image.dataset.view;
+      else if (!failed.has(board)) view = 'model';
+      else {
+        // If both renderers failed, keep the board preview and allow a retry.
+        const preview = thumbs[current].querySelector('img').cloneNode();
+        preview.alt = title(board);
+        art.replaceChildren(preview);
+        art.hidden = false;
+        delete viewport.dataset.view;
+        return null;
+      }
+      render();
+      return null;
+    }
+    if (pendingLayer !== next) return null;
+    pendingLayer = null;
+    if (next !== image) {
+      next.dataset.board = board.id;
+      next.dataset.view = mode;
+      art.replaceChildren(next);
+      image = next;
+    }
+    art.hidden = false;
+    return image;
+  }
+
   function render() {
     const board = catalog[current];
     const modes = views(board);
@@ -139,30 +181,25 @@ export function initBoards(language) {
     const isModel = view === 'model';
     updateEditor(board, current, view);
     canvas.setAttribute('aria-label', title(board) + zh(' 三维模型，左键或方向键旋转，按住 Shift 显示旋转球，右键拖动球心、箭头或圆弧旋转。松开 Shift 后右键平移，按住中键上下拖动缩放，双击重置', ' 3D model. Left-drag or use arrows to rotate. Hold Shift and right-drag the center, arrows or arcs of the rotation sphere. Release Shift to pan with the right button. Middle-drag vertically to zoom. Double-click to reset.'));
-    if (!isModel) {
-      const source = asset(board, view);
-      image.alt = [title(board), board.rev && 'Rev. ' + board.rev, labels[view] || view.toUpperCase()].filter(Boolean).join(' · ');
-      if (image.getAttribute('src') !== source) {
-        art.classList.add('is-loading');
-        image.src = source;
-      }
-    }
+    const alt = [title(board), board.rev && 'Rev. ' + board.rev, labels[view] || view.toUpperCase()].filter(Boolean).join(' · ');
     if (viewport.dataset.board !== board.id || viewport.dataset.view !== view) {
       const previous = viewport.dataset.view;
       const fromLayer = viewport.dataset.board === board.id && previous !== 'model';
-      const source = fromLayer && isModel ? layerSource(previous, image, () => {
+      pendingLayer = null;
+      const plate = image.dataset.board === board.id ? image : null;
+      const source = fromLayer && isModel ? layerSource(previous, plate?.dataset.view === previous ? plate : null, () => {
         art.hidden = true;
         zoom.reset();
       }) : null;
       viewport.dataset.board = board.id;
       viewport.dataset.view = view;
-      art.hidden = isModel && !source?.image;
+      art.hidden = isModel ? !source?.image : !plate;
       canvas.inert = !isModel;
       if (!fromLayer) zoom.reset();
-      if (!isModel) return model.showLayer(board, image, view === 'back');
+      if (!isModel) return model.showLayer(board, prepareLayer(board, view, alt), view === 'back');
       // Keep the previous plate in place until the WebGL resources are ready.
       model.set(board, source);
-    }
+    } else if (!isModel) (pendingLayer || image).alt = alt;
   }
 
   function select(i) {
@@ -195,8 +232,6 @@ export function initBoards(language) {
     render();
   }
 
-  image.addEventListener('load', () => art.classList.remove('is-loading'));
-  image.addEventListener('error', () => art.classList.remove('is-loading'));
   prev.onclick = () => select(current - 1);
   next.onclick = () => select(current + 1);
   book.addEventListener('keydown', event => {

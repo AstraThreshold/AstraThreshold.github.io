@@ -83,13 +83,13 @@ test('entering 3D starts on the selected copper face and tilts without turning i
 
 test('the selected face survives a slow, failed or cached layer image', () => {
   for (const image of [
-    { complete: false, naturalWidth: 0 }, { complete: false, naturalWidth: 198 },
+    null, { complete: false, naturalWidth: 0 }, { complete: false, naturalWidth: 198 },
     { complete: true, naturalWidth: 0 }, { complete: true, naturalWidth: 1760 }
   ]) {
     for (const view of ['top', 'all', 'l5', 'back']) {
       const source = layerSource(view, image);
       assert.equal(source.back, view === 'back');
-      assert.equal(source.image, image.naturalWidth === 1760 ? image : null);
+      assert.equal(source.image, image?.naturalWidth === 1760 ? image : null);
     }
   }
 });

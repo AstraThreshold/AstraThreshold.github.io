@@ -279,12 +279,9 @@
 .board-viewport[data-gesture] { cursor: grabbing; }
 .board-art { display: block; position: relative; pointer-events: none; }
 .board-art img { width: auto; height: auto; max-width: 100cqw; max-height: 100cqh; }
-.board-viewport .board-art {
-  filter: drop-shadow(0 4px 6px #0004);
-  transition: opacity .18s;
-}
+.board-viewport .board-art { filter: drop-shadow(0 4px 6px #0004); }
 .board-viewport .board-art img { max-width: 94cqw; max-height: 93cqh; }
-.board-viewport .is-loading { opacity: 0; }
+.board-model.is-loading { opacity: 0; }
 /* Keep the destination image measurable while its texture is on the PCB. */
 .board-viewport .board-art:has(+ .board-model:not([hidden], .is-loading)) { visibility: hidden; }
 /* The swatch at the left of the layer strip follows the selected tab. */
